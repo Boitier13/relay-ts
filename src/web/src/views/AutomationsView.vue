@@ -62,8 +62,32 @@ const NODE_CATALOG: NodeTypeDef[] = [
     outputs: ['out'],
   },
   {
+    type: 'trigger_streamer_status',
+    label: 'Streamer Online/Offline',
+    category: 'trigger',
+    icon: '📡',
+    color: '#22c55e',
+    outputs: ['out'],
+  },
+  {
+    type: 'trigger_vital_threshold',
+    label: 'Vital-Schwellwert',
+    category: 'trigger',
+    icon: '📉',
+    color: '#f59e0b',
+    outputs: ['out'],
+  },
+  {
+    type: 'trigger_chat_event',
+    label: 'Chat-Keyword',
+    category: 'trigger',
+    icon: '💭',
+    color: '#06b6d4',
+    outputs: ['out'],
+  },
+  {
     type: 'trigger_schedule',
-    label: 'Zeitplan (Cron)',
+    label: 'Zeitplan (Uhrzeit/Intervall)',
     category: 'trigger',
     icon: '⏱️',
     color: '#eab308',
@@ -1039,6 +1063,129 @@ onMounted(() => {
                 <option value="error">Error / Quell-Ausfall</option>
                 <option value="idle">Idle (Beendet)</option>
               </select>
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'trigger_streamer_status'">
+            <div class="field">
+              <label>Streamer (leer = alle)</label>
+              <select v-model="selectedNode.parameters.streamer_id" @change="saveCurrentWorkflow">
+                <option value="">Alle Streamer</option>
+                <option v-for="s in store.streamers" :key="s.id" :value="s.id">
+                  {{ s.name }} (@{{ s.tiktok }})
+                </option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Status-Wechsel</label>
+              <select v-model="selectedNode.parameters.target_status" @change="saveCurrentWorkflow">
+                <option value="online">Geht Online</option>
+                <option value="offline">Geht Offline</option>
+                <option value="any">Jeder Wechsel</option>
+              </select>
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'trigger_vital_threshold'">
+            <div class="field">
+              <label>Metrik</label>
+              <select v-model="selectedNode.parameters.metric" @change="saveCurrentWorkflow">
+                <option value="sink_bitrate_kbps">Sink-Bitrate (kbps)</option>
+                <option value="source_bitrate_kbps">Quell-Bitrate (kbps)</option>
+                <option value="buffer_seconds">Relay-Buffer (s)</option>
+                <option value="watchdog_stalls">Watchdog-Stalls</option>
+                <option value="sink_dts_errors">Sink DTS-Fehler</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Operator</label>
+              <select v-model="selectedNode.parameters.operator" @change="saveCurrentWorkflow">
+                <option value="lt">Kleiner als (&lt;)</option>
+                <option value="lte">Kleiner gleich (&le;)</option>
+                <option value="gt">Größer als (&gt;)</option>
+                <option value="gte">Größer gleich (&ge;)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Schwellwert</label>
+              <input
+                v-model.number="selectedNode.parameters.threshold"
+                type="number"
+                placeholder="500"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'trigger_chat_event'">
+            <div class="field">
+              <label>Keyword (optional)</label>
+              <input
+                v-model="selectedNode.parameters.keyword"
+                type="text"
+                placeholder="z. B. !pause"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+            <div class="field">
+              <label>Benutzer (optional)</label>
+              <input
+                v-model="selectedNode.parameters.user"
+                type="text"
+                placeholder="Mod-Name"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'trigger_schedule'">
+            <div class="field">
+              <label>Uhrzeit (HH:MM, optional)</label>
+              <input
+                v-model="selectedNode.parameters.time"
+                type="text"
+                placeholder="20:00"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+            <div class="field">
+              <label>Oder Intervall (Minuten, optional)</label>
+              <input
+                v-model.number="selectedNode.parameters.interval_minutes"
+                type="number"
+                min="0"
+                placeholder="0"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+            <div class="field">
+              <label>Zeitzone</label>
+              <input
+                v-model="selectedNode.parameters.timezone"
+                type="text"
+                placeholder="Europe/Berlin"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'trigger_webhook'">
+            <div class="field">
+              <label>Webhook-Pfad (POST)</label>
+              <input
+                type="text"
+                readonly
+                :value="activeWorkflow ? `/api/automations/${activeWorkflow.id}/webhook` : ''"
+              />
+            </div>
+            <div class="field">
+              <label>Secret (Header x-webhook-secret, optional)</label>
+              <input
+                v-model="selectedNode.parameters.secret"
+                type="text"
+                placeholder="Optionales Secret"
+                @blur="saveCurrentWorkflow"
+              />
             </div>
           </template>
 

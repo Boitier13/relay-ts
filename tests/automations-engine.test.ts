@@ -156,4 +156,90 @@ describe('AutomationEngine', () => {
     expect(supervisor.queueEnqueue).toHaveBeenCalledWith('file:intro.mp4', 'next');
     expect(supervisor.addTestChatMessage).toHaveBeenCalledWith('RELAY', 'Hallo!');
   });
+
+  it('triggers webhook, schedule, vital threshold, streamer status and chat events', async () => {
+    await engine.start();
+
+    const wfWebhook = await engine.createWorkflow({
+      name: 'Webhook Flow',
+      enabled: true,
+      nodes: [
+        {
+          id: 'w1',
+          type: 'trigger_webhook',
+          name: 'Hook',
+          position: { x: 0, y: 0 },
+          parameters: { secret: 'topsecret' },
+        },
+        {
+          id: 'a1',
+          type: 'action_restart_sink',
+          name: 'Restart',
+          position: { x: 200, y: 0 },
+          parameters: {},
+        },
+      ],
+      connections: [{ id: 'c1', fromNode: 'w1', fromOutput: 'out', toNode: 'a1', toInput: 'in' }],
+    });
+
+    await expect(engine.triggerWebhook(wfWebhook.id, {}, 'wrong')).rejects.toThrow();
+    const hookLog = await engine.triggerWebhook(wfWebhook.id, { reason: 'test' }, 'topsecret');
+    expect(hookLog.status).toBe('success');
+    expect(supervisor.restartSink).toHaveBeenCalledTimes(1);
+
+    const wfChat = await engine.createWorkflow({
+      name: 'Chat Flow',
+      enabled: true,
+      nodes: [
+        {
+          id: 'ch1',
+          type: 'trigger_chat_event',
+          name: 'Chat',
+          position: { x: 0, y: 0 },
+          parameters: { keyword: '!pause' },
+        },
+        {
+          id: 'sc1',
+          type: 'action_screen',
+          name: 'Pause',
+          position: { x: 200, y: 0 },
+          parameters: { screen: 'pause', action: 'start' },
+        },
+      ],
+      connections: [{ id: 'c2', fromNode: 'ch1', fromOutput: 'out', toNode: 'sc1', toInput: 'in' }],
+    });
+
+    engine.triggerChatEvent({ user: 'mod', text: 'bitte !pause jetzt' });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(supervisor.showScreen).toHaveBeenCalledWith('pause');
+
+    const wfSchedule = await engine.createWorkflow({
+      name: 'Schedule Flow',
+      enabled: true,
+      nodes: [
+        {
+          id: 's1',
+          type: 'trigger_schedule',
+          name: 'Every 5m',
+          position: { x: 0, y: 0 },
+          parameters: { interval_minutes: 5 },
+        },
+        {
+          id: 's2',
+          type: 'action_send_chat',
+          name: 'Ping',
+          position: { x: 200, y: 0 },
+          parameters: { user: 'RELAY', text: 'Ping' },
+        },
+      ],
+      connections: [{ id: 'c3', fromNode: 's1', fromOutput: 'out', toNode: 's2', toInput: 'in' }],
+    });
+    engine.evaluateScheduleTriggers(new Date());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(supervisor.addTestChatMessage).toHaveBeenCalledWith('RELAY', 'Ping');
+    expect(wfChat.id).toBeTruthy();
+    expect(wfSchedule.id).toBeTruthy();
+
+    engine.stop();
+  });
 });

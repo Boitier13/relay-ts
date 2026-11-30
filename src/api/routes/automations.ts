@@ -62,4 +62,22 @@ export async function registerAutomationRoutes(app: FastifyInstance, ctx: ApiCon
       status: ctx.supervisor.buildStatus(),
     };
   });
+
+  app.post('/api/automations/:id/webhook', async (request) => {
+    const engine = requireEngine();
+    const { id } = request.params as { id: string };
+    const body = (request.body as Record<string, unknown>) ?? {};
+    const headerSecret = request.headers['x-webhook-secret'];
+    const secret =
+      typeof headerSecret === 'string'
+        ? headerSecret
+        : typeof body.secret === 'string'
+          ? body.secret
+          : undefined;
+    const log = await engine.triggerWebhook(id, body, secret);
+    return {
+      ok: log.status === 'success',
+      execution: log,
+    };
+  });
 }

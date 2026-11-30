@@ -42,7 +42,11 @@ export class AutomationEngine {
   private workflows: AutomationWorkflow[] = [];
   private executionLogs: WorkflowExecutionLog[] = [];
   private nodeCooldowns = new Map<string, number>(); // `${workflowId}:${nodeId}` -> timestamp
+  private lastStreamerOnline = new Map<string, boolean | null>();
+  private vitalTriggered = new Map<string, boolean>();
+  private lastScheduleRun = new Map<string, string | number>();
   private statusSubscription?: { unsubscribe: () => void };
+  private scheduleTimer?: NodeJS.Timeout;
 
   constructor(deps: AutomationEngineDeps) {
     this.filePath = deps.filePath;
@@ -65,6 +69,10 @@ export class AutomationEngine {
     if (this.statusSubscription) {
       this.statusSubscription.unsubscribe();
       this.statusSubscription = undefined;
+    }
+    if (this.scheduleTimer) {
+      clearInterval(this.scheduleTimer);
+      this.scheduleTimer = undefined;
     }
   }
 
@@ -414,8 +422,149 @@ export class AutomationEngine {
           this.checkStateChangeWorkflows(lastState, snap.state, snap);
         }
         lastState = snap.state;
+        this.checkVitalThresholdWorkflows(snap);
+        if (snap.active_streamer_id) {
+          const prev = this.lastStreamerOnline.get(snap.active_streamer_id);
+          if (prev !== undefined && prev !== snap.source.online) {
+            this.checkStreamerStatusWorkflows(
+              snap.active_streamer_id,
+              snap.active_streamer_name ?? snap.active_streamer_id,
+              snap.source.online,
+            );
+          }
+          this.lastStreamerOnline.set(snap.active_streamer_id, snap.source.online);
+        }
       }
     });
+
+    this.scheduleTimer = setInterval(() => {
+      this.evaluateScheduleTriggers(new Date());
+    }, 30_000);
+    this.scheduleTimer.unref?.();
+  }
+
+  async triggerWebhook(
+    workflowId: string,
+    payload?: Record<string, unknown>,
+    providedSecret?: string,
+  ): Promise<WorkflowExecutionLog> {
+    const wf = this.getWorkflow(workflowId);
+    if (!wf.enabled) {
+      throw new ValidationError('Workflow ist pausiert');
+    }
+    const webhookNode = wf.nodes.find((n) => n.type === 'trigger_webhook');
+    if (!webhookNode) {
+      throw new ValidationError('Workflow enthält keinen trigger_webhook-Node');
+    }
+    const expectedSecret = String(webhookNode.parameters.secret ?? '').trim();
+    if (expectedSecret && providedSecret !== expectedSecret) {
+      throw new ValidationError('Ungültiges Webhook-Secret');
+    }
+    return this.executeWorkflow(wf.id, webhookNode.id, payload ?? {});
+  }
+
+  triggerChatEvent(event: { user: string; text: string; type?: string }): void {
+    const textLower = event.text.toLowerCase();
+    for (const wf of this.workflows) {
+      if (!wf.enabled) continue;
+      for (const node of wf.nodes) {
+        if (node.type !== 'trigger_chat_event') continue;
+        const keyword = String(node.parameters.keyword ?? '').trim().toLowerCase();
+        const userFilter = String(node.parameters.user ?? '').trim().toLowerCase();
+        if (keyword && !textLower.includes(keyword)) continue;
+        if (userFilter && event.user.toLowerCase() !== userFilter) continue;
+        void this.executeWorkflow(wf.id, node.id, { chat: event });
+      }
+    }
+  }
+
+  evaluateScheduleTriggers(now: Date): void {
+    for (const wf of this.workflows) {
+      if (!wf.enabled) continue;
+      for (const node of wf.nodes) {
+        if (node.type !== 'trigger_schedule') continue;
+        const key = `${wf.id}:${node.id}`;
+        const intervalMin = Number(node.parameters.interval_minutes ?? 0);
+        if (intervalMin > 0) {
+          const lastMs = Number(this.lastScheduleRun.get(key) ?? 0);
+          if (now.getTime() - lastMs >= intervalMin * 60_000) {
+            this.lastScheduleRun.set(key, now.getTime());
+            void this.executeWorkflow(wf.id, node.id, { scheduledAt: now.toISOString() });
+          }
+          continue;
+        }
+        const timeStr = String(node.parameters.time ?? '').trim();
+        if (/^\d{2}:\d{2}$/.test(timeStr)) {
+          const tz = String(node.parameters.timezone ?? 'Europe/Berlin');
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: tz,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }).formatToParts(now);
+          const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+          const hhmm = `${get('hour')}:${get('minute')}`;
+          const slot = `${get('year')}-${get('month')}-${get('day')} ${hhmm}`;
+          if (hhmm === timeStr && this.lastScheduleRun.get(key) !== slot) {
+            this.lastScheduleRun.set(key, slot);
+            void this.executeWorkflow(wf.id, node.id, { scheduledAt: now.toISOString(), slot });
+          }
+        }
+      }
+    }
+  }
+
+  private checkStreamerStatusWorkflows(streamerId: string, name: string, online: boolean | null): void {
+    if (online === null) return;
+    for (const wf of this.workflows) {
+      if (!wf.enabled) continue;
+      for (const node of wf.nodes) {
+        if (node.type !== 'trigger_streamer_status') continue;
+        const filterId = String(node.parameters.streamer_id ?? '').trim();
+        if (filterId && filterId !== streamerId) continue;
+        const target = String(node.parameters.target_status ?? 'online');
+        if (target === 'online' && !online) continue;
+        if (target === 'offline' && online) continue;
+        void this.executeWorkflow(wf.id, node.id, { streamer_id: streamerId, streamer_name: name, online });
+      }
+    }
+  }
+
+  private checkVitalThresholdWorkflows(snap: StatusSnapshot): void {
+    for (const wf of this.workflows) {
+      if (!wf.enabled) continue;
+      for (const node of wf.nodes) {
+        if (node.type !== 'trigger_vital_threshold') continue;
+        const metric = String(node.parameters.metric ?? 'sink_bitrate_kbps');
+        const operator = String(node.parameters.operator ?? 'lt');
+        const threshold = Number(node.parameters.threshold ?? 0);
+        let value: number | null = null;
+        if (metric === 'source_bitrate_kbps') value = snap.source.bitrate_kbps;
+        else if (metric === 'sink_bitrate_kbps') value = snap.sink.bitrate_kbps;
+        else if (metric === 'buffer_seconds') value = snap.relay.buffer_seconds;
+        else if (metric === 'watchdog_stalls') value = snap.watchdog.stall_count;
+        else if (metric === 'sink_dts_errors') value = snap.sink.dts_errors;
+
+        if (value === null || Number.isNaN(value)) continue;
+        let matched = false;
+        if (operator === 'lt') matched = value < threshold;
+        else if (operator === 'lte') matched = value <= threshold;
+        else if (operator === 'gt') matched = value > threshold;
+        else if (operator === 'gte') matched = value >= threshold;
+
+        const key = `${wf.id}:${node.id}`;
+        const wasTriggered = this.vitalTriggered.get(key) ?? false;
+        if (matched && !wasTriggered) {
+          this.vitalTriggered.set(key, true);
+          void this.executeWorkflow(wf.id, node.id, { metric, value, threshold });
+        } else if (!matched && wasTriggered) {
+          this.vitalTriggered.set(key, false);
+        }
+      }
+    }
   }
 
   private checkStateChangeWorkflows(fromState: string, toState: string, snap: StatusSnapshot): void {

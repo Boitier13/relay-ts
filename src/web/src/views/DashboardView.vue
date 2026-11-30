@@ -888,8 +888,11 @@ onBeforeUnmount(() => {
   gap: 10px;
   align-items: stretch;
 }
-.cockpit-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.cockpit-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; container-type: inline-size; }
 .cockpit-vitals-compact { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@container (max-width: 220px) {
+  .cockpit-vitals-compact { grid-template-columns: 1fr; }
+}
 .cockpit-queue { flex: 1; min-height: 280px; max-height: calc(100vh - 280px); }
 .cockpit-soundboard .card-head { display: flex; justify-content: space-between; align-items: center; }
 .cockpit-sb-tools { display: flex; gap: 4px; }

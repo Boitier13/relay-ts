@@ -1530,6 +1530,24 @@ const routes: RouteDoc[] = [
     },
   },
   {
+    method: 'post',
+    path: '/api/automations/:id/webhook',
+    tag: 'automations',
+    summary: 'Workflow per Webhook-Trigger auslösen',
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+    body: {
+      type: 'object',
+    },
+    response: {
+      type: 'object',
+      required: ['ok', 'execution'],
+      properties: {
+        ok: { type: 'boolean' },
+        execution: { type: 'object' },
+      },
+    },
+  },
+  {
     method: 'get',
     path: '/api/mcp/sse',
     tag: 'mcp',
