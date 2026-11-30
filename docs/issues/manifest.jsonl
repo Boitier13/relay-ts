@@ -47,3 +47,7 @@
 {"title":"Queue als zentrale Abspielsteuerung der App","file":"47-queue-central-playback.md","labels":["queue","streaming","ui","ux","api","P2"]}
 {"title":"TikTok-Session pro Streamer festlegen","file":"48-tiktok-session-per-streamer.md","labels":["streaming","api","security","ui","P2"]}
 {"title":"Musik-Soundboard parallel zum Stream","file":"49-music-soundboard.md","labels":["streaming","api","ui","media","P2"]}
+{"title":"UI: Lokale Klassen-Duplikate zugunsten globaler Klassen auflösen","file":"50-ui-remove-local-class-duplicates.md","labels":["tech-debt","ui","frontend","P3"]}
+{"title":"UI: Design-QA-Pass nach Workbench-Token-Migration (Dark & Light)","file":"51-ui-workbench-design-qa-pass.md","labels":["ui","ux","frontend","P2"]}
+{"title":"UI: Automations-Node-Farben semantisch schärfen","file":"52-ui-automations-node-color-semantics.md","labels":["ui","frontend","automations","P3"]}
+{"title":"Docs: ROADMAP.md neu aufsetzen (0.37–0.44 nachtragen)","file":"53-roadmap-rewrite.md","labels":["tech-debt","docs","P4"]}
