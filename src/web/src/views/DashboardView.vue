@@ -926,36 +926,50 @@ onBeforeUnmount(() => {
 
 .cockpit-mob-tabs, .cockpit-mob-transport { display: none; }
 
-@media (max-width: 1199px) {
-  .cockpit-grid-3col { grid-template-columns: minmax(240px, 1fr) minmax(0, 1.3fr); }
-  .cockpit-col-right { grid-column: 1 / -1; }
+@media (max-width: 1024px) {
+  .cockpit-grid-3col { grid-template-columns: minmax(240px, 1fr) minmax(0, 1.25fr); }
+  .cockpit-col-right {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .cockpit-mob-tabs {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 2px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 3px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--glass-border);
+    border-radius: 11px;
+    padding: 4px;
   }
   .cockpit-mob-tabs button {
     border: 0;
     background: transparent;
     color: var(--text-muted);
-    font-size: 11.5px;
+    font-size: 11px;
+    font-weight: 600;
+    min-height: 34px;
     padding: 6px 2px;
-    border-radius: 7px;
+    border-radius: 8px;
     cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .cockpit-mob-tabs button.active {
     background: var(--accent, #22d3ee);
-    color: #061018;
-    font-weight: 600;
+    color: var(--on-accent, #061018);
+    font-weight: 700;
+    box-shadow: var(--glow-accent);
   }
   .cockpit-grid-3col { grid-template-columns: 1fr; }
+  .cockpit-col-right { display: flex; flex-direction: column; }
   .mob-pane { display: none; }
   .mob-pane.is-mob-active { display: flex; }
   .mob-subpane { display: none; }
@@ -963,16 +977,20 @@ onBeforeUnmount(() => {
   .cockpit-queue, .cockpit-streamers { max-height: none; }
   .cockpit-mob-transport {
     position: sticky;
-    bottom: 62px;
+    bottom: calc(64px + env(safe-area-inset-bottom));
     z-index: 25;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     padding: 8px 12px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--glass-border);
+    border-top-color: var(--border-top);
     border-radius: 12px;
-    background: var(--surface, var(--surface-2));
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    box-shadow: var(--elev-2);
   }
   .cockpit-mob-transport-info { min-width: 0; display: flex; flex-direction: column; font-size: 12px; }
   .cockpit-mob-transport-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

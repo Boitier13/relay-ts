@@ -577,7 +577,7 @@ onMounted(() => {
   gap: var(--space-3, 0.75rem);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .cards-grid > * {
     content-visibility: auto;
     contain-intrinsic-size: 0 160px;

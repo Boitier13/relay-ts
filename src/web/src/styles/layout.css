@@ -14,7 +14,7 @@
   padding-bottom: 24px;
 }
 
-@media (min-width: 721px) {
+@media (min-width: 1025px) {
   .nav-left .content {
     padding-left: 104px;
   }
@@ -32,12 +32,43 @@
   }
 }
 
+@media (min-width: 641px) and (max-width: 1024px) {
+  .nav-left .content {
+    padding-left: 80px;
+  }
+
+  .nav-right .content {
+    padding-right: 80px;
+  }
+
+  .nav-left .app-footer {
+    padding-left: 80px;
+  }
+
+  .nav-right .app-footer {
+    padding-right: 80px;
+  }
+
+  .bottom-nav.side-left {
+    left: 10px;
+  }
+
+  .bottom-nav.side-right {
+    right: 10px;
+  }
+
+  .bnav-item {
+    width: 50px;
+    min-height: 46px;
+  }
+}
+
 .content {
   flex: 1;
   width: 100%;
   max-width: none;
   margin: 0 auto;
-  padding: 14px 18px 24px;
+  padding: 14px var(--space-page) 24px;
 }
 
 .content:focus {
@@ -466,11 +497,11 @@
   top: var(--header-h);
   z-index: 30;
   display: flex;
-  align-items: stretch;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   max-width: 100%;
-  padding: 0 28px;
+  padding: 6px var(--space-page);
   overflow-x: auto;
   scrollbar-width: none;
   background: var(--glass-bg);
@@ -486,27 +517,32 @@
 .section-tab {
   display: inline-flex;
   align-items: center;
-  min-height: 42px;
-  padding: 0 12px;
-  border-bottom: 2px solid transparent;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   transition:
     color 0.15s ease,
+    background 0.15s ease,
     border-color 0.15s ease;
 }
 
 .section-tab:hover {
   color: var(--text-strong);
+  background: rgba(255, 255, 255, 0.04);
   text-decoration: none;
 }
 
 .section-tab.is-active {
   color: var(--accent-text);
-  border-bottom-color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  box-shadow: inset 0 1px 0 var(--border-top);
 }
 
 /* ------------------------------------------------------------------ Page */
@@ -772,7 +808,7 @@
   background: var(--danger);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .live-menu-trigger {
     min-width: 38px;
     min-height: 38px;
@@ -792,21 +828,21 @@
 
 /* ------------------------------------------------------------------ Responsive layout */
 
-@media (max-width: 1100px) {
+@media (max-width: 1024px) {
   .content {
-    padding: 24px 24px 40px;
+    padding: 16px var(--space-page) 32px;
   }
 
   .app-header {
-    padding: 0 24px;
+    padding: 0 18px;
   }
 
   .section-tabs {
-    padding: 0 24px;
+    padding: 6px 18px;
   }
 
   .app-footer {
-    padding: 14px 24px 24px;
+    padding: 12px 18px 20px;
   }
 }
 
@@ -860,7 +896,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .app-header {
     min-height: calc(var(--header-h) + env(safe-area-inset-top));
     gap: 8px;
@@ -870,11 +906,11 @@
 
   .section-tabs {
     top: calc(var(--header-h) + env(safe-area-inset-top));
-    padding: 0 12px;
+    padding: 6px 12px;
   }
 
   .content {
-    padding: 14px 12px calc(32px + env(safe-area-inset-bottom));
+    padding: 12px 10px calc(28px + env(safe-area-inset-bottom));
   }
 
   .page {
@@ -1058,7 +1094,7 @@
   letter-spacing: 0.02em;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .app-main {
     padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
@@ -1073,17 +1109,17 @@
     width: 100%;
     max-width: none;
     flex-direction: row;
-    gap: 0;
-    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    gap: 4px;
+    padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
     overflow: visible;
     border: 0;
     border-top: 1px solid var(--glass-border);
     border-radius: 0;
     transform: none;
-    background: var(--surface-1);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    box-shadow: none;
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
   }
 
   .bottom-nav.side-left,

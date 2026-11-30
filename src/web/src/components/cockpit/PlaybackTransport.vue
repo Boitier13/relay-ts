@@ -288,11 +288,14 @@ function nudgeSeek(delta: number): void {
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
+  padding: 10px 14px;
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--border-top);
   border-radius: var(--radius-card);
-  background: var(--surface-1);
-  box-shadow: var(--elev-1);
+  background: linear-gradient(180deg, var(--glass-bg-strong), var(--glass-bg));
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--elev-1), inset 0 1px 0 var(--border-top);
 }
 
 .pb-now {
@@ -373,6 +376,11 @@ function nudgeSeek(delta: number): void {
   .pb-controls {
     flex: 1 1 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .pb-btn {
+    min-height: 38px;
   }
 
   .pb-seek {

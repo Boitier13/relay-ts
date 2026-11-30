@@ -11,9 +11,10 @@
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--glass-border);
+  border-top-color: var(--border-top);
   border-radius: var(--radius-card);
   background: linear-gradient(180deg, var(--glass-bg-strong), var(--glass-bg));
-  box-shadow: var(--elev-1);
+  box-shadow: var(--elev-1), inset 0 1px 0 var(--border-top);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
 }
@@ -211,6 +212,7 @@
   height: 38px;
   padding: 0 15px;
   border: 1px solid var(--border);
+  border-top-color: var(--border-top);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--text);
@@ -221,7 +223,12 @@
     background 0.15s ease,
     border-color 0.15s ease,
     color 0.15s ease,
+    transform 0.12s ease,
     box-shadow 0.15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn:hover {
@@ -3193,7 +3200,7 @@ select {
 
 /* ------------------------------------------------------------------ Responsive */
 
-@media (max-width: 1100px) {
+@media (max-width: 1024px) {
   .earnings-kpis {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -3205,9 +3212,7 @@ select {
   .earnings-detail-wide {
     grid-column: span 2;
   }
-}
 
-@media (max-width: 960px) {
   .overlay-studio-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3219,9 +3224,7 @@ select {
   .dashboard-live-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-}
 
-@media (max-width: 900px) {
   .playlist-grid {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   }
@@ -5196,7 +5199,7 @@ body.studio-positioning {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .overlay-preview-card {
     --studio-stage-h: 30vh;
   }
@@ -5221,9 +5224,7 @@ body.studio-positioning {
     top: calc(var(--header-h) + 42px + env(safe-area-inset-top));
     bottom: calc(56px + env(safe-area-inset-bottom));
   }
-}
 
-@media (max-width: 520px) {
   .studio-savebar {
     justify-content: flex-end;
   }
@@ -5238,7 +5239,7 @@ body.studio-positioning {
   }
 }
 
-@media (min-width: 721px) and (max-width: 1100px) {
+@media (min-width: 641px) and (max-width: 1024px) {
   .overlay-preview-card {
     position: sticky;
     top: calc(var(--header-h) + 42px);
@@ -5268,7 +5269,7 @@ body.studio-positioning {
 
 /* ------------------------------------------------------------------ Mobile Performance Optimizations */
 
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .regie-queue-card,
   .earnings-panel,
   .cockpit-widgets,
