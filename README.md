@@ -25,7 +25,7 @@ and pause/startup screens are routed through a unified playback system
 The YouTube sink and overlays stay alive across source switches, pauses, and
 video seeks.
 
-It includes a cockpit-style Vue 3 dashboard with live SSE updates, a global
+It includes an industrial-broadcast-workbench-style Vue 3 dashboard with live SSE updates, a global
 Overlay Studio, a music soundboard, a Discovery Zapper, an earnings monitor,
 playlist templates, schedules, Telegram login/control, and mobile navigation.
 
@@ -205,8 +205,9 @@ docker/                   Docker entrypoint
   TOTP 2FA, API keys, sessions, and full configuration.
 - **Stream Deck (`/deck`):** Compact touch control surface (also pop-out window).
 
-The UI uses a cockpit-inspired design with dark/light themes, monospace telemetry
-labels, cyan accents, and a responsive mobile layout.
+The UI uses an industrial broadcast-workbench design (Neon Night dark / Amber CRT light
+themes) with matte hardware surfaces, crisp 3 px corners, monospace telemetry labels,
+cobalt accents, tally-style status glows, and a responsive mobile layout.
 
 ---
 

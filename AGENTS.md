@@ -5,8 +5,9 @@ Hinweise für AI-Agenten und Entwickler, die an RELAY arbeiten.
 ## Projekt
 
 RELAY ist ein Node.js/TypeScript-Restreamer: TikTok-Live → interner MPEG-TS-Relay
-→ ffmpeg-Sink → YouTube. Dazu gehört ein Vue-3-Dashboard im Cockpit-Stil (Elevation,
-Radius 12/8/999, Cyan-Akzent).
+→ ffmpeg-Sink → YouTube. Dazu gehört ein Vue-3-Dashboard im Industrial-Broadcast-Workbench-Design
+(matte Hardware-Flächen ohne Blur, Radius 3 px über `--radius-card/control/pill`,
+Cobalt-Akzent `--accent` #3b82f6, Glow nur für Tally-Indikatoren).
 
 Die produktive Instanz läuft unter **https://relay.positronium.dev**.
 
@@ -599,11 +600,14 @@ Defaults → streamers.yml (settings) → settings.yml → .env (nur fehlende Ke
 
 - Design-System in `src/web/src/styles/` (`tokens.css`, `base.css`, `layout.css`,
   `components.css`, `effects.css`) über `index.css`.
-- Shape/Elevation (#88): Radius `--radius-card` 12 px, `--radius-control` 8 px,
-  Chips 999 px; drei Flächen-Ebenen über `--elev-1/2/3`, Karten nutzen Elevation
-  statt reiner 1-px-Hierarchie. Akzent bleibt Cyan (`--accent`), semantische
-  Farben für live/ok/warn/danger; Inter/JetBrains Mono lokal aus
-  `src/web/public/fonts`.
+- Shape/Elevation: Radius **3 px** (`--radius-card`/`--radius-control`/`--radius-pill`,
+  `--radius-lg` 4 px); drei Hardware-Elevation-Ebenen über `--elev-1/2/3` (Top-Bevel
+  plus versenkter Schatten), Karten nutzen Elevation statt reiner 1-px-Hierarchie.
+  Akzent ist Cobalt (`--accent` = #3b82f6, Light-Theme: Amber #b45309), semantische
+  Farben für live/ok/warn/danger plus Tally-Farben (`--tally-red/green/amber`).
+  Glas-Effekte nur über die `--glass-*`-Tokens (Dark: matt, `--glass-blur: 0px`),
+  Glow-Box-Shadows nur über `--glow-*` und nur für Tally-Indikatoren.
+  Inter/JetBrains Mono lokal aus `src/web/public/fonts`.
 - Typografie: JetBrains Mono nur für Zahlen, IDs und Timestamps — Labels,
   Überschriften und Fließtext in Inter (`font-variant-numeric: tabular-nums`).
 - Basis-Komponenten in `src/web/src/components/ui/` (`AppButton`, `AppCard`,

@@ -1,5 +1,11 @@
 # RELAY Roadmap
 
+> **Archiviert:** Dieses Dokument wurde nicht mehr weitergeführt und endet inhaltlich
+> bei v0.36.2 (aktuelle Version: **0.44.0**, siehe `package.json`/Releases). Die
+> Meilensteine 0.37–0.44 (u. a. Discovery-Panel, TikTok-Sessions pro Streamer,
+> Soundboard, zentrale Abspielsteuerung, Industrial-Workbench-Redesign) fehlen hier.
+> Die Issue-Entwürfe unter `docs/issues` bleiben gültig.
+
 Stand: **2026-11-19** · Version **0.7.0**
 
 Dieser Plan bündelt die nächsten Verbesserungen nach der Feature-Parität. Die
