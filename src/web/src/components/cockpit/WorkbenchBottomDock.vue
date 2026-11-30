@@ -269,6 +269,12 @@ function nudgeSeek(delta: number): void {
 
 <style scoped>
 .wb-bottom-dock {
+  /* Pins to the viewport bottom on scrolling (non-cockpit) pages and
+     settles back into flow at the page end. The cockpit layout keeps
+     its own fixed-height shell where this is a no-op. */
+  position: sticky;
+  bottom: 0;
+  z-index: 45;
   display: grid;
   grid-template-columns: minmax(290px, 360px) minmax(0, 1fr) 250px;
   gap: 1px;
@@ -482,6 +488,12 @@ function nudgeSeek(delta: number): void {
 
 @media (max-width: 640px) {
   .wb-bottom-dock {
+    /* Sticky is desktop-only: the overlay studio keeps its own fixed save
+       bar above the mobile tab bar and the 320 px viewport has no room for
+       a second permanently floating strip. */
+    position: static;
+    bottom: auto;
+    z-index: auto;
     grid-template-columns: 1fr;
   }
   .wb-dock-master,
