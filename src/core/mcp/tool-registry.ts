@@ -57,14 +57,15 @@ export class AgentToolRegistry {
         result: 'ok',
       });
       return result;
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const detail = err instanceof Error ? err.message : String(err);
       ctx.audit?.record({
         actor: source === 'mcp' ? 'mcp:client' : 'agent:internal',
         source,
         action: `tool.${name}`,
         target: String(JSON.stringify(rawParams)).slice(0, 100),
         result: 'error',
-        detail: err?.message || String(err),
+        detail,
       });
       throw err;
     }

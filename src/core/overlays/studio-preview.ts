@@ -24,6 +24,8 @@ export interface StudioPreviewOptions {
   earningsCard?: ChatEarningsCard | null;
   chatMessages?: ChatMessage[];
   queue?: ChatQueueInput | null;
+  viewers?: number | null;
+  music?: { name: string; paused: boolean } | null;
   logoImage?: Image;
   maxDimension?: number;
   videoAspect?: PreviewAspect;
@@ -220,6 +222,12 @@ export function renderStudioPreview(options: StudioPreviewOptions): Buffer {
     }
     if (options.queue !== undefined) {
       engine.setQueue(options.queue);
+    }
+    if (options.viewers !== undefined) {
+      engine.setViewers(options.viewers);
+    }
+    if (options.music !== undefined) {
+      engine.setMusic(options.music);
     }
     const panel = engine.panel;
     ctx.drawImage(engine.previewCanvas(sample), panel.x, panel.y);

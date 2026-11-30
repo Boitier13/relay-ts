@@ -1109,6 +1109,8 @@ onBeforeUnmount(() => {
           "
           :section="activeSection"
           :chat="chat"
+          :panel-id="studioPanelId(activeSection)"
+          :tab-id="studioTabId(activeSection)"
           :group-open="groupOpen"
           @set-group-open="setGroupOpen"
         />

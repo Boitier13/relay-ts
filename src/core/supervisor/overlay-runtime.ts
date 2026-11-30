@@ -388,6 +388,8 @@ export class OverlayRuntime {
       sample,
       chatMessages,
       queue: this.queueInput(),
+      viewers: this.chat?.viewers ?? null,
+      music: this.currentMusic,
       logoImage: this.logoImage,
       earningsText: this.studioEarningsText(settings, sample),
       earningsCard: this.currentEarningsCard(),
@@ -454,6 +456,8 @@ export class OverlayRuntime {
         logger: this.logger,
       });
       this.previewEngine.setQueue(this.queueInput());
+      this.previewEngine.setViewers(this.chat?.viewers ?? null);
+      this.previewEngine.setMusic(this.currentMusic);
       this.previewEngineDirty = false;
     }
     return this.previewEngine;

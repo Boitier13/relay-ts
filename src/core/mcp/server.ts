@@ -57,7 +57,7 @@ export function createRelayMcpServer(
       tool.name,
       tool.description,
       rawSchema,
-      async (params: any) => {
+      async (params: Record<string, unknown>) => {
         try {
           const currentSettings = getSettings?.();
           if (currentSettings && !currentSettings.enabled) {
@@ -75,12 +75,13 @@ export function createRelayMcpServer(
               },
             ],
           };
-        } catch (err: any) {
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : String(err);
           return {
             content: [
               {
                 type: 'text',
-                text: `Fehler bei ${tool.name}: ${err?.message || String(err)}`,
+                text: `Fehler bei ${tool.name}: ${message}`,
               },
             ],
             isError: true,

@@ -210,7 +210,7 @@ test.describe('mobile layout and navigation', () => {
     await page.goto('/#/overlays');
     await expect(page.getByRole('heading', { level: 1, name: 'Overlay-Studio' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Live-Vorschau' })).toBeVisible();
-    await clickStudioTab(page, 'Einnahmen');
+    await clickStudioTab(page, 'Einnahmen-Text');
     await expect(page.getByLabel('Template')).toBeVisible();
     await expect(page.getByLabel('Feinjustierung X (px)')).toBeVisible();
     await expect(page.locator('#studio-earnings-font-color')).toBeVisible();
@@ -222,7 +222,7 @@ test.describe('mobile layout and navigation', () => {
       page.getByText('Globale Overlay- und Video-Einstellungen gespeichert.').first(),
     ).toBeVisible();
     await page.reload();
-    await clickStudioTab(page, 'Einnahmen');
+    await clickStudioTab(page, 'Einnahmen-Text');
     await expect(page.getByLabel('Template')).toHaveValue(templateValue);
 
     await clickStudioTab(page, 'Video');

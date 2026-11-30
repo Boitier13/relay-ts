@@ -7,6 +7,8 @@ import StudioGroup from '@/src/components/StudioGroup.vue';
 const props = defineProps<{
   section: Extract<Section, 'status' | 'queue' | 'earnings_hud' | 'music'>;
   chat: ChatOverlay;
+  panelId: string;
+  tabId: string;
   groupOpen: (section: Section, id: string, index: number) => boolean;
 }>();
 
@@ -36,8 +38,9 @@ function setPos(pos: OverlayPosition): void {
 </script>
 
 <template>
+  <div :id="panelId" role="tabpanel" :aria-labelledby="tabId" class="studio-groups">
   <!-- STATUS-PILL -->
-  <div v-if="section === 'status'" class="studio-groups">
+  <template v-if="section === 'status'">
     <StudioGroup
       title="Status-Pill (Live · Streamer · Uptime)"
       :open="groupOpen('status', 'main', 0)"
@@ -93,10 +96,10 @@ function setPos(pos: OverlayPosition): void {
         </div>
       </div>
     </StudioGroup>
-  </div>
+  </template>
 
   <!-- QUEUE-PILL -->
-  <div v-else-if="section === 'queue'" class="studio-groups">
+  <template v-else-if="section === 'queue'">
     <StudioGroup
       title="Regie-Queue im Stream"
       :open="groupOpen('queue', 'main', 0)"
@@ -183,10 +186,10 @@ function setPos(pos: OverlayPosition): void {
         </div>
       </div>
     </StudioGroup>
-  </div>
+  </template>
 
   <!-- MUSIC-OVERLAY -->
-  <div v-else-if="section === 'music'" class="studio-groups">
+  <template v-else-if="section === 'music'">
     <StudioGroup
       title="Musik-Overlay (Aktueller Titel)"
       :open="groupOpen('music', 'main', 0)"
@@ -242,10 +245,10 @@ function setPos(pos: OverlayPosition): void {
         </div>
       </div>
     </StudioGroup>
-  </div>
+  </template>
 
   <!-- EARNINGS-HUD -->
-  <div v-else class="studio-groups">
+  <template v-else>
     <StudioGroup
       title="Einnahmen-HUD (Coins · Betrag · Zielbalken)"
       :open="groupOpen('earnings_hud', 'main', 0)"
@@ -304,5 +307,6 @@ function setPos(pos: OverlayPosition): void {
         </div>
       </div>
     </StudioGroup>
+  </template>
   </div>
 </template>
