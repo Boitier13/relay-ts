@@ -5,7 +5,14 @@ import pino from 'pino';
 import { describe, expect, it, vi } from 'vitest';
 
 const listeners = new Map<string, (...args: unknown[]) => void>();
-vi.mock('tiktok-live-connector', () => ({
+// The suite runs with isolate:false, so another test file in the same fork
+// (chat-service, overlays) may already have loaded the real
+// tiktok-live-connector into the shared module cache. A hoisted vi.mock
+// then no longer applies and the socket tests silently observe zero
+// events. resetModules + doMock + a dynamic import force the client to
+// evaluate against this mock in every fork, whatever ran before it.
+vi.resetModules();
+vi.doMock('tiktok-live-connector', () => ({
   TikTokLiveConnection: class {
     on(event: string, cb: (...args: unknown[]) => void) {
       listeners.set(event, cb);
@@ -16,7 +23,7 @@ vi.mock('tiktok-live-connector', () => ({
   },
 }));
 
-import { WebcastLiveRoomClient } from '../src/core/source/webcast/live-room-client.js';
+const { WebcastLiveRoomClient } = await import('../src/core/source/webcast/live-room-client.js');
 
 const logger = pino({ level: 'silent' });
 
