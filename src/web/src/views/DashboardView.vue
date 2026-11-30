@@ -500,25 +500,213 @@ onBeforeUnmount(() => {
       <button type="button" :class="{ active: mobileTab === 'stats' }" @click="mobileTab = 'stats'">Stats</button>
     </nav>
 
-    <!-- 3-Spalten Regiepult -->
-    <div class="cockpit-grid cockpit-grid-3col">
-      <!-- SPALTE 1: Monitor, Vitals & Wartung -->
+    <!-- 3-Zonen Director Workbench: Quellenbaum | Program-Stage & Queue | Inspector -->
+    <div class="cockpit-grid cockpit-grid-3col workbench-grid">
+      <!-- ZONE LINKS: Quellenbaum (Streamer & Discovery) -->
       <section
-        v-if="!isMobile || mobileTab === 'monitor'"
-        class="cockpit-col cockpit-col-preview mob-pane"
-        :class="{ 'is-mob-active': mobileTab === 'monitor' }"
-        aria-label="Monitor und Technik"
+        v-if="!isMobile || mobileTab === 'live' || mobileTab === 'discovery'"
+        class="cockpit-col cockpit-col-sources mob-pane"
+        :class="{ 'is-mob-active': mobileTab === 'live' || mobileTab === 'discovery' }"
+        aria-label="Quellen und Discovery"
       >
-        <LivePreview :state="state" />
-        <div class="cockpit-preview-note">
-          <span class="label">Chat-Overlay</span>
-          <AppBadge :tone="status?.chat.canvas_active ? 'success' : 'neutral'" size="xs">
-            {{ status?.chat.canvas_active ? 'Canvas live' : 'Canvas inaktiv' }}
-          </AppBadge>
-          <span class="mono">{{ status?.chat.messages ?? 0 }} Nachr.</span>
-          <AppButton to="/overlays" variant="ghost" size="xs">Studio</AppButton>
+        <section
+          class="card cockpit-streamers mob-subpane is-mob-active"
+          aria-labelledby="cockpit-streamer-title"
+        >
+          <div class="cockpit-col3-head">
+            <div class="cockpit-seg-switch" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="col3Tab === 'streamers' && mobileTab !== 'discovery'"
+                :class="{ active: col3Tab === 'streamers' && mobileTab !== 'discovery' }"
+                @click="col3Tab = 'streamers'; if (mobileTab === 'discovery') mobileTab = 'live'"
+              >
+                Quellen ({{ liveStreamersCount }})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="col3Tab === 'discovery' || mobileTab === 'discovery'"
+                :class="{ active: col3Tab === 'discovery' || mobileTab === 'discovery' }"
+                @click="col3Tab = 'discovery'"
+              >
+                Discovery ({{ discoveryFeed.totalLive.value }})
+              </button>
+            </div>
+
+            <div v-if="col3Tab === 'streamers' && mobileTab !== 'discovery'" class="cockpit-filter-chips">
+              <button
+                type="button"
+                class="chip-btn"
+                :class="{ active: streamerFilter === 'live' }"
+                @click="streamerFilter = 'live'"
+              >
+                Live
+              </button>
+              <button
+                type="button"
+                class="chip-btn"
+                :class="{ active: streamerFilter === 'all' }"
+                @click="streamerFilter = 'all'"
+              >
+                Alle ({{ streamers.length }})
+              </button>
+            </div>
+            <button
+              v-else
+              type="button"
+              class="btn btn-ghost btn-xs"
+              @click="openDiscoveryPanel()"
+            >
+              Zapper (D) ↗
+            </button>
+          </div>
+
+          <!-- Streamer-Liste -->
+          <div v-if="col3Tab === 'streamers' && mobileTab !== 'discovery'" class="cockpit-streamer-pane">
+            <div class="cockpit-streamer-search">
+              <input
+                v-model="streamerSearch"
+                type="search"
+                placeholder="Quelle filtern…"
+                aria-label="Streamer filtern"
+              />
+              <RouterLink to="/streamers" class="btn btn-ghost btn-xs">Verwalten</RouterLink>
+            </div>
+
+            <div v-if="store.streamers.length === 0" class="empty">
+              <p>Noch keine Streamer angelegt.</p>
+              <RouterLink to="/streamers" class="btn btn-primary btn-sm">Ersten Streamer anlegen</RouterLink>
+            </div>
+
+            <ul v-else class="streamer-list cockpit-streamer-scroll">
+              <li
+                v-for="streamer in filteredStreamers"
+                :key="streamer.id"
+                class="streamer-row"
+                :class="{ 'is-offline-row': streamer.status.online !== true && !streamer.status.active }"
+              >
+                <span class="online-indicator" :class="streamer.status.online === true ? 'is-online' : streamer.status.online === false ? 'is-offline' : 'is-unknown'">
+                  <span class="dot" aria-hidden="true"></span>
+                </span>
+                <div class="streamer-identity">
+                  <strong>{{ streamer.name }}</strong>
+                  <span class="streamer-meta">@{{ streamer.tiktok.replace(/^@/, '') }}</span>
+                </div>
+                <span v-if="streamer.status.active" class="badge tone-danger">ON AIR</span>
+                <div class="streamer-actions">
+                  <button
+                    v-if="streamer.status.active"
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    :disabled="busy !== null"
+                    @click="stopStreamer(streamer)"
+                  >
+                    Stopp
+                  </button>
+                  <button
+                    v-else
+                    type="button"
+                    class="btn btn-primary btn-xs"
+                    :disabled="busy !== null || !streamer.enabled"
+                    title="Sofort über die Regie-Queue starten"
+                    @click="playStreamerNow(streamer)"
+                  >
+                    {{ status?.active_streamer_id ? 'TAKE' : '▶' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    :disabled="busy !== null"
+                    title="Als Nächstes in die Regie-Queue einreihen"
+                    @click="queueStreamer(streamer, 'next')"
+                  >
+                    + N
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    :disabled="busy !== null"
+                    title="Ans Ende der Regie-Queue hängen"
+                    @click="queueStreamer(streamer, 'end')"
+                  >
+                    + Q
+                  </button>
+                </div>
+              </li>
+            </ul>
+
+            <button type="button" class="cockpit-disc-teaser" @click="col3Tab = 'discovery'">
+              <span><strong>Discovery:</strong> {{ discoveryFeed.totalLive.value }} live</span>
+              <span class="muted">Vorhören →</span>
+            </button>
+          </div>
+
+          <!-- Discovery-Ansicht mit Inline-Player -->
+          <CockpitDiscoveryCard v-else />
+        </section>
+      </section>
+
+      <!-- ZONE MITTE: Program-Monitor (Tally), Regie-Queue & Switcher-Deck -->
+      <section
+        v-if="!isMobile || mobileTab === 'queue' || mobileTab === 'monitor'"
+        class="cockpit-col cockpit-col-stage mob-pane"
+        :class="{ 'is-mob-active': mobileTab === 'queue' || mobileTab === 'monitor' }"
+        aria-label="Program-Monitor und Regie-Queue"
+      >
+        <div
+          v-if="!isMobile || mobileTab === 'monitor'"
+          class="program-tally-frame"
+          :class="{ 'is-on-air': state === 'live', 'is-ready': state === 'paused' }"
+        >
+          <LivePreview :state="state" />
+          <div class="cockpit-preview-note">
+            <span class="label">Program Out · Chat-Overlay</span>
+            <AppBadge :tone="status?.chat.canvas_active ? 'success' : 'neutral'" size="xs">
+              {{ status?.chat.canvas_active ? 'Canvas live' : 'Canvas inaktiv' }}
+            </AppBadge>
+            <span class="mono">{{ status?.chat.messages ?? 0 }} Nachr.</span>
+            <AppButton to="/overlays" variant="ghost" size="xs">Studio</AppButton>
+          </div>
         </div>
 
+        <RegieQueue v-if="!isMobile || mobileTab === 'queue'" class="cockpit-queue" />
+
+        <section
+          v-if="(!isMobile || mobileTab === 'queue') && soundboardPads.length > 0"
+          class="card cockpit-soundboard cockpit-switcher-deck"
+          aria-label="Switcher-Deck & Soundboard"
+        >
+          <div class="card-head">
+            <span class="card-title">Switcher-Deck · Soundboard</span>
+            <div class="cockpit-sb-tools">
+              <RouterLink to="/soundboard" class="btn btn-ghost btn-xs">Öffnen</RouterLink>
+              <button type="button" class="btn btn-danger btn-xs" @click="api.soundboard.stop('all')">Stopp</button>
+            </div>
+          </div>
+          <div class="cockpit-sb-grid">
+            <button
+              v-for="pad in soundboardPads"
+              :key="pad.id"
+              type="button"
+              class="btn btn-ghost btn-sm cockpit-sb-pad"
+              :class="{ 'is-playing': activeSoundboardIds.has(pad.id) }"
+              @click="api.soundboard.play(pad.id)"
+            >
+              {{ pad.name }}
+            </button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ZONE RECHTS: Inspector (Vitals, Einnahmen & Wartung) -->
+      <section
+        v-if="!isMobile || mobileTab === 'stats'"
+        class="cockpit-col cockpit-col-inspector mob-pane"
+        :class="{ 'is-mob-active': mobileTab === 'stats' }"
+        aria-label="Inspector, Vitals und Einnahmen"
+      >
         <section class="cockpit-vitals-compact" aria-label="System-Vitals">
           <ModuleVital
             label="Quelle"
@@ -553,6 +741,16 @@ onBeforeUnmount(() => {
             :tone="watchdogTone"
           />
         </section>
+
+        <div class="cockpit-earnings-wrap">
+          <EarningsPanel
+            v-if="store.earnings"
+            :earnings="store.earnings"
+            :refreshing="refreshingEarnings"
+            @refresh="refreshEarnings"
+            @period="changeEarningsPeriod"
+          />
+        </div>
 
         <details class="card cockpit-maintenance">
           <summary class="cockpit-maintenance-summary">
@@ -649,200 +847,6 @@ onBeforeUnmount(() => {
           </details>
         </details>
       </section>
-
-      <!-- SPALTE 2: Regie-Queue & Soundboard -->
-      <section
-        v-if="!isMobile || mobileTab === 'queue'"
-        class="cockpit-col cockpit-col-center mob-pane"
-        :class="{ 'is-mob-active': mobileTab === 'queue' }"
-        aria-label="Regie-Queue und Soundboard"
-      >
-        <RegieQueue class="cockpit-queue" />
-
-        <section v-if="soundboardPads.length > 0" class="card cockpit-soundboard" aria-label="Soundboard">
-          <div class="card-head">
-            <span class="card-title">Soundboard</span>
-            <div class="cockpit-sb-tools">
-              <RouterLink to="/soundboard" class="btn btn-ghost btn-xs">Öffnen</RouterLink>
-              <button type="button" class="btn btn-danger btn-xs" @click="api.soundboard.stop('all')">Stopp</button>
-            </div>
-          </div>
-          <div class="cockpit-sb-grid">
-            <button
-              v-for="pad in soundboardPads"
-              :key="pad.id"
-              type="button"
-              class="btn btn-ghost btn-sm cockpit-sb-pad"
-              :class="{ 'is-playing': activeSoundboardIds.has(pad.id) }"
-              @click="api.soundboard.play(pad.id)"
-            >
-              {{ pad.name }}
-            </button>
-          </div>
-        </section>
-      </section>
-
-      <!-- SPALTE 3: Streamer-Schaltbrett, Discovery & Einnahmen -->
-      <section
-        v-if="!isMobile || mobileTab === 'live' || mobileTab === 'discovery' || mobileTab === 'stats'"
-        class="cockpit-col cockpit-col-right mob-pane"
-        :class="{ 'is-mob-active': mobileTab === 'live' || mobileTab === 'discovery' || mobileTab === 'stats' }"
-        aria-label="Streamer, Discovery und Einnahmen"
-      >
-        <section
-          v-if="!isMobile || mobileTab === 'live' || mobileTab === 'discovery'"
-          class="card cockpit-streamers mob-subpane"
-          :class="{ 'is-mob-active': mobileTab === 'live' || mobileTab === 'discovery' }"
-          aria-labelledby="cockpit-streamer-title"
-        >
-          <div class="cockpit-col3-head">
-            <div class="cockpit-seg-switch" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                :aria-selected="col3Tab === 'streamers' && mobileTab !== 'discovery'"
-                :class="{ active: col3Tab === 'streamers' && mobileTab !== 'discovery' }"
-                @click="col3Tab = 'streamers'; if (mobileTab === 'discovery') mobileTab = 'live'"
-              >
-                Streamer ({{ liveStreamersCount }})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                :aria-selected="col3Tab === 'discovery' || mobileTab === 'discovery'"
-                :class="{ active: col3Tab === 'discovery' || mobileTab === 'discovery' }"
-                @click="col3Tab = 'discovery'"
-              >
-                Discovery ({{ discoveryFeed.totalLive.value }})
-              </button>
-            </div>
-
-            <div v-if="col3Tab === 'streamers' && mobileTab !== 'discovery'" class="cockpit-filter-chips">
-              <button
-                type="button"
-                class="chip-btn"
-                :class="{ active: streamerFilter === 'live' }"
-                @click="streamerFilter = 'live'"
-              >
-                Live
-              </button>
-              <button
-                type="button"
-                class="chip-btn"
-                :class="{ active: streamerFilter === 'all' }"
-                @click="streamerFilter = 'all'"
-              >
-                Alle ({{ streamers.length }})
-              </button>
-            </div>
-            <button
-              v-else
-              type="button"
-              class="btn btn-ghost btn-xs"
-              @click="openDiscoveryPanel()"
-            >
-              Zapper (D) ↗
-            </button>
-          </div>
-
-          <!-- Streamer-Liste -->
-          <div v-if="col3Tab === 'streamers' && mobileTab !== 'discovery'" class="cockpit-streamer-pane">
-            <div class="cockpit-streamer-search">
-              <input
-                v-model="streamerSearch"
-                type="search"
-                placeholder="Streamer filtern…"
-                aria-label="Streamer filtern"
-              />
-              <RouterLink to="/streamers" class="btn btn-ghost btn-xs">Verwalten</RouterLink>
-            </div>
-
-            <div v-if="store.streamers.length === 0" class="empty">
-              <p>Noch keine Streamer angelegt.</p>
-              <RouterLink to="/streamers" class="btn btn-primary btn-sm">Ersten Streamer anlegen</RouterLink>
-            </div>
-
-            <ul v-else class="streamer-list cockpit-streamer-scroll">
-              <li
-                v-for="streamer in filteredStreamers"
-                :key="streamer.id"
-                class="streamer-row"
-                :class="{ 'is-offline-row': streamer.status.online !== true && !streamer.status.active }"
-              >
-                <span class="online-indicator" :class="streamer.status.online === true ? 'is-online' : streamer.status.online === false ? 'is-offline' : 'is-unknown'">
-                  <span class="dot" aria-hidden="true"></span>
-                </span>
-                <div class="streamer-identity">
-                  <strong>{{ streamer.name }}</strong>
-                  <span class="streamer-meta">@{{ streamer.tiktok.replace(/^@/, '') }}</span>
-                </div>
-                <span v-if="streamer.status.active" class="badge tone-success">Aktiv</span>
-                <div class="streamer-actions">
-                  <button
-                    v-if="streamer.status.active"
-                    type="button"
-                    class="btn btn-ghost btn-xs"
-                    :disabled="busy !== null"
-                    @click="stopStreamer(streamer)"
-                  >
-                    Stopp
-                  </button>
-                  <button
-                    v-else
-                    type="button"
-                    class="btn btn-primary btn-xs"
-                    :disabled="busy !== null || !streamer.enabled"
-                    title="Sofort über die Regie-Queue starten"
-                    @click="playStreamerNow(streamer)"
-                  >
-                    {{ status?.active_streamer_id ? 'Live' : '▶' }}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-xs"
-                    :disabled="busy !== null"
-                    title="Als Nächstes in die Regie-Queue einreihen"
-                    @click="queueStreamer(streamer, 'next')"
-                  >
-                    + N
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-xs"
-                    :disabled="busy !== null"
-                    title="Ans Ende der Regie-Queue hängen"
-                    @click="queueStreamer(streamer, 'end')"
-                  >
-                    + Q
-                  </button>
-                </div>
-              </li>
-            </ul>
-
-            <button type="button" class="cockpit-disc-teaser" @click="col3Tab = 'discovery'">
-              <span><strong>Discovery:</strong> {{ discoveryFeed.totalLive.value }} live</span>
-              <span class="muted">Vorhören →</span>
-            </button>
-          </div>
-
-          <!-- Discovery-Ansicht mit Inline-Player -->
-          <CockpitDiscoveryCard v-else />
-        </section>
-
-        <div
-          v-if="!isMobile || mobileTab === 'stats'"
-          class="cockpit-earnings-wrap mob-subpane"
-          :class="{ 'is-mob-active': mobileTab === 'stats' }"
-        >
-          <EarningsPanel
-            v-if="store.earnings"
-            :earnings="store.earnings"
-            :refreshing="refreshingEarnings"
-            @refresh="refreshEarnings"
-            @period="changeEarningsPeriod"
-          />
-        </div>
-      </section>
     </div>
 
     <!-- Mobile Sticky Mini-Transport -->
@@ -882,11 +886,29 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 .cockpit-top-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.cockpit-grid-3col {
+.workbench-grid {
   display: grid;
-  grid-template-columns: minmax(250px, 28%) minmax(0, 42%) minmax(280px, 30%);
-  gap: 10px;
-  align-items: stretch;
+  grid-template-columns: minmax(230px, 25%) minmax(0, 1fr) minmax(260px, 27%);
+  gap: 12px;
+  align-items: start;
+}
+.program-tally-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-card);
+  border: 2px solid var(--border);
+  background: var(--surface-1);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.program-tally-frame.is-on-air {
+  border-color: var(--tally-red, #ef4444);
+  box-shadow: var(--glow-danger);
+}
+.program-tally-frame.is-ready {
+  border-color: var(--tally-green, #10b981);
+  box-shadow: var(--glow-success);
 }
 .cockpit-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; container-type: inline-size; }
 .cockpit-vitals-compact { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -930,8 +952,8 @@ onBeforeUnmount(() => {
 .cockpit-mob-tabs, .cockpit-mob-transport { display: none; }
 
 @media (max-width: 1024px) {
-  .cockpit-grid-3col { grid-template-columns: minmax(240px, 1fr) minmax(0, 1.25fr); }
-  .cockpit-col-right {
+  .workbench-grid { grid-template-columns: minmax(220px, 36%) minmax(0, 1fr); }
+  .cockpit-col-inspector {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -966,13 +988,13 @@ onBeforeUnmount(() => {
     white-space: nowrap;
   }
   .cockpit-mob-tabs button.active {
-    background: var(--accent, #22d3ee);
-    color: var(--on-accent, #061018);
+    background: var(--accent, #3b82f6);
+    color: var(--on-accent, #ffffff);
     font-weight: 700;
     box-shadow: var(--glow-accent);
   }
-  .cockpit-grid-3col { grid-template-columns: 1fr; }
-  .cockpit-col-right { display: flex; flex-direction: column; }
+  .workbench-grid { grid-template-columns: 1fr; }
+  .cockpit-col-inspector { display: flex; flex-direction: column; }
   .mob-pane { display: none; }
   .mob-pane.is-mob-active { display: flex; }
   .mob-subpane { display: none; }

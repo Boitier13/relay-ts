@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import LiveMenu from '@/src/components/LiveMenu.vue';
 import TikTokAccountSwitcher from '@/src/components/TikTokAccountSwitcher.vue';
+import { SECTIONS, sectionEntry, sectionFor } from '@/src/navigation';
+import { prefetchPath } from '@/src/router/prefetch';
 import { openOmniSearch } from '@/src/composables/useOmniSearch';
 import { openDiscoveryPanel } from '@/src/composables/useDiscoveryPanel';
 import { useTikTokAccounts } from '@/src/composables/useTikTokAccounts';
@@ -11,8 +13,15 @@ import { pushToast } from '@/src/composables/useToast';
 import { useTheme } from '@/src/composables/useTheme';
 import { usePwa } from '@/src/composables/usePwa';
 
+const route = useRoute();
 const router = useRouter();
 const { store } = useStore();
+const activeSection = computed(() => sectionFor(route.meta.section)?.id ?? null);
+const sectionEntries = computed<Record<string, string>>(() => {
+  const map: Record<string, string> = {};
+  for (const section of SECTIONS) map[section.id] = sectionEntry(section);
+  return map;
+});
 const { theme, preference, themeLabel, toggleTheme } = useTheme();
 const { state: pwaState, promptInstall } = usePwa();
 const { activeAccount } = useTikTokAccounts();
@@ -109,8 +118,23 @@ onBeforeUnmount(() => {
     <div class="header-brand">
       <img class="header-logo" src="/logo.svg" alt="" width="26" height="26" aria-hidden="true" />
       <span class="header-title">RELAY</span>
-      <span class="header-sub">Restreamer</span>
+      <span class="header-sub">Director</span>
     </div>
+
+    <nav class="top-command-nav" aria-label="Hauptnavigation">
+      <RouterLink
+        v-for="section in SECTIONS"
+        :key="section.id"
+        :to="sectionEntries[section.id]"
+        class="top-cmd-link"
+        :class="{ 'is-active': activeSection === section.id }"
+        :aria-current="activeSection === section.id ? 'page' : undefined"
+        @pointerenter="prefetchPath(sectionEntries[section.id])"
+        @focus="prefetchPath(sectionEntries[section.id])"
+      >
+        {{ section.label }}
+      </RouterLink>
+    </nav>
 
     <!-- Live Stream Control -->
     <div class="header-status" aria-label="Systemstatus">

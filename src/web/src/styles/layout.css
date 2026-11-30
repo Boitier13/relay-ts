@@ -14,52 +14,48 @@
   padding-bottom: 24px;
 }
 
-@media (min-width: 1025px) {
-  .nav-left .content {
-    padding-left: 104px;
-  }
+/* Top-Command-Bar replaces the floating side rail on tablet & desktop. */
+.top-command-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
 
-  .nav-right .content {
-    padding-right: 104px;
-  }
+.top-cmd-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
 
-  .nav-left .app-footer {
-    padding-left: 104px;
-  }
+.top-cmd-link:hover {
+  background: var(--surface-2);
+  color: var(--text-strong);
+  text-decoration: none;
+}
 
-  .nav-right .app-footer {
-    padding-right: 104px;
+.top-cmd-link.is-active {
+  background: var(--surface-3);
+  color: var(--text-strong);
+  box-shadow: inset 0 1px 0 var(--border-top);
+}
+
+@media (max-width: 640px) {
+  .top-command-nav {
+    display: none;
   }
 }
 
-@media (min-width: 641px) and (max-width: 1024px) {
-  .nav-left .content {
-    padding-left: 80px;
-  }
-
-  .nav-right .content {
-    padding-right: 80px;
-  }
-
-  .nav-left .app-footer {
-    padding-left: 80px;
-  }
-
-  .nav-right .app-footer {
-    padding-right: 80px;
-  }
-
-  .bottom-nav.side-left {
-    left: 10px;
-  }
-
-  .bottom-nav.side-right {
-    right: 10px;
-  }
-
-  .bnav-item {
-    width: 50px;
-    min-height: 46px;
+@media (min-width: 641px) {
+  .bottom-nav {
+    display: none;
   }
 }
 
@@ -68,7 +64,7 @@
   width: 100%;
   max-width: none;
   margin: 0 auto;
-  padding: 14px var(--space-page) 24px;
+  padding: 12px var(--space-page) 20px;
 }
 
 .content:focus {
