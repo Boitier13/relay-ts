@@ -5264,6 +5264,12 @@ body.studio-positioning {
     min-height: 0;
   }
 
+  /* The fullscreen positioning mode owns the viewport; the sticky
+     workbench dock stays out of the way until positioning ends. */
+  body.studio-positioning .wb-bottom-dock {
+    display: none;
+  }
+
   .studio-savebar .btn {
     flex: 0 0 auto;
   }

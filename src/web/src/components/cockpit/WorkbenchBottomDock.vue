@@ -488,13 +488,10 @@ function nudgeSeek(delta: number): void {
 
 @media (max-width: 640px) {
   .wb-bottom-dock {
-    /* Sticky is desktop-only: the overlay studio keeps its own fixed save
-       bar above the mobile tab bar and the 320 px viewport has no room for
-       a second permanently floating strip. */
-    position: static;
-    bottom: auto;
-    z-index: auto;
     grid-template-columns: 1fr;
+    /* Sticky on mobile as well: floats above the fixed tab bar, aligned
+       with the overlay-studio save bar geometry. */
+    bottom: calc(56px + env(safe-area-inset-bottom));
   }
   .wb-dock-master,
   .wb-dock-timeline,
