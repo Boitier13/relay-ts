@@ -592,7 +592,7 @@ onMounted(() => {
           </table>
         </div>
 
-        <form class="card" style="padding: 10px; background: var(--color-bg-subtle, #1a1a1a)" @submit.prevent="addManualMarker">
+        <form class="card" style="padding: 10px; background: var(--surface-2)" @submit.prevent="addManualMarker">
           <h3 style="font-size: 0.85rem; margin: 0 0 8px 0; text-transform: uppercase">Neuen Marker hinzufügen</h3>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end">
             <div class="field" style="flex: 1 1 120px; margin: 0">

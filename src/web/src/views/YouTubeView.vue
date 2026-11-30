@@ -943,11 +943,11 @@ onMounted(async () => {
 .broadcast-thumb-box {
   width: 72px;
   height: 40px;
-  border-radius: var(--radius-sm, 4px);
+  border-radius: var(--radius-sm, 3px);
   overflow: hidden;
   position: relative;
-  background: var(--bg-surface-elevated, #161b22);
-  border: 1px solid var(--border-subtle, #30363d);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -956,7 +956,7 @@ onMounted(async () => {
 }
 .broadcast-thumb-box:hover,
 .broadcast-thumb-box:focus-visible {
-  border-color: var(--accent-primary, #388bfd);
+  border-color: var(--accent);
   outline: none;
 }
 .broadcast-thumb-img {
@@ -973,7 +973,7 @@ onMounted(async () => {
   font-size: 8px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--text-muted, #8b949e);
+  color: var(--text-muted);
 }
 .thumb-upload-overlay {
   position: absolute;

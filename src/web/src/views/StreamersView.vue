@@ -580,7 +580,7 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.85rem 1rem 0;
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid var(--border);
 }
 
 .group-chip {
@@ -588,10 +588,10 @@ onMounted(() => {
   align-items: center;
   gap: 0.4rem;
   padding: 0.35rem 0.75rem;
-  border-radius: 9999px;
-  background: var(--bg-surface-elevated, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
-  color: var(--text-muted, #94a3b8);
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
@@ -599,14 +599,14 @@ onMounted(() => {
 }
 
 .group-chip:hover {
-  background: var(--bg-surface-hover, rgba(255, 255, 255, 0.1));
-  color: var(--text-main, #f1f5f9);
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 .group-chip.active {
-  background: var(--primary-color, #38bdf8);
-  border-color: var(--primary-color, #38bdf8);
-  color: #0f172a;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -617,14 +617,14 @@ onMounted(() => {
   min-width: 1.25rem;
   height: 1.25rem;
   padding: 0 0.35rem;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   background: rgba(0, 0, 0, 0.2);
   font-size: 0.75rem;
 }
 
 .group-chip.active .chip-count {
   background: rgba(0, 0, 0, 0.25);
-  color: #0f172a;
+  color: var(--on-accent);
 }
 
 .badge-clickable {

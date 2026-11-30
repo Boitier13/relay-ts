@@ -58,7 +58,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Stream-Status',
     category: 'trigger',
     icon: '⚡',
-    color: '#f97316',
+    color: 'var(--warning)',
     outputs: ['out'],
   },
   {
@@ -66,7 +66,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Streamer Online/Offline',
     category: 'trigger',
     icon: '📡',
-    color: '#22c55e',
+    color: 'var(--success)',
     outputs: ['out'],
   },
   {
@@ -74,7 +74,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Vital-Schwellwert',
     category: 'trigger',
     icon: '📉',
-    color: '#f59e0b',
+    color: 'var(--warning)',
     outputs: ['out'],
   },
   {
@@ -82,7 +82,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Chat-Keyword',
     category: 'trigger',
     icon: '💭',
-    color: '#06b6d4',
+    color: 'var(--module-chat)',
     outputs: ['out'],
   },
   {
@@ -90,7 +90,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Zeitplan (Uhrzeit/Intervall)',
     category: 'trigger',
     icon: '⏱️',
-    color: '#eab308',
+    color: 'var(--warning)',
     outputs: ['out'],
   },
   {
@@ -98,7 +98,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Webhook Trigger',
     category: 'trigger',
     icon: '🪝',
-    color: '#ec4899',
+    color: 'var(--accent)',
     outputs: ['out'],
   },
   // Flow & Logic
@@ -107,7 +107,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Bedingung (IF)',
     category: 'flow',
     icon: '🔀',
-    color: '#22c55e',
+    color: 'var(--success)',
     outputs: ['true', 'false'],
   },
   {
@@ -115,7 +115,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Cooldown Filter',
     category: 'flow',
     icon: '🛡️',
-    color: '#10b981',
+    color: 'var(--success)',
     outputs: ['out'],
   },
   {
@@ -123,7 +123,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Verzögerung',
     category: 'flow',
     icon: '⏳',
-    color: '#06b6d4',
+    color: 'var(--accent)',
     outputs: ['out'],
   },
   // Actions
@@ -132,7 +132,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Streamer wechseln',
     category: 'action',
     icon: '👤',
-    color: '#3b82f6',
+    color: 'var(--module-relay)',
     outputs: ['out'],
   },
   {
@@ -140,7 +140,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Playlist abspielen',
     category: 'action',
     icon: '📋',
-    color: '#6366f1',
+    color: 'var(--module-media)',
     outputs: ['out'],
   },
   {
@@ -148,7 +148,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'In Queue einreihen',
     category: 'action',
     icon: '🎞️',
-    color: '#22d3ee',
+    color: 'var(--module-media)',
     outputs: ['out'],
   },
   {
@@ -156,7 +156,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Pause / Startbild',
     category: 'action',
     icon: '📺',
-    color: '#8b5cf6',
+    color: 'var(--module-media)',
     outputs: ['out'],
   },
   {
@@ -164,7 +164,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Overlay-Szene',
     category: 'action',
     icon: '🎨',
-    color: '#a855f7',
+    color: 'var(--module-media)',
     outputs: ['out'],
   },
   {
@@ -172,7 +172,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Chat-Nachricht',
     category: 'action',
     icon: '💬',
-    color: '#14b8a6',
+    color: 'var(--module-chat)',
     outputs: ['out'],
   },
   {
@@ -180,7 +180,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Sink neu starten',
     category: 'action',
     icon: '🔄',
-    color: '#ef4444',
+    color: 'var(--module-sink)',
     outputs: ['out'],
   },
   {
@@ -188,7 +188,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'Telegram Alert',
     category: 'action',
     icon: '✈️',
-    color: '#0ea5e9',
+    color: 'var(--accent)',
     outputs: ['out'],
   },
   {
@@ -196,7 +196,7 @@ const NODE_CATALOG: NodeTypeDef[] = [
     label: 'HTTP Request (🌐)',
     category: 'action',
     icon: '🌐',
-    color: '#8b5cf6',
+    color: 'var(--accent)',
     outputs: ['out'],
   },
 ];
@@ -397,7 +397,7 @@ function getNodeDef(type: AutomationNodeType): NodeTypeDef {
       label: type,
       category: 'action',
       icon: '⚙️',
-      color: '#6b7280',
+      color: 'var(--text-dim)',
       outputs: ['out'],
     }
   );
@@ -1578,7 +1578,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 6px;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border);
   background: var(--surface-2);
   cursor: pointer;
@@ -1611,7 +1611,7 @@ onMounted(() => {
   position: relative;
   width: 32px;
   height: 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--surface-3);
   cursor: pointer;
@@ -1625,7 +1625,7 @@ onMounted(() => {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-accent);
   transition: transform 0.16s ease;
 }
 .wf-toggle.is-on {
@@ -1653,7 +1653,7 @@ onMounted(() => {
   border: 1px solid var(--border);
   background: var(--surface-1);
   color: var(--text-muted);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 2px 6px;
   font-size: 11px;
   cursor: pointer;
@@ -1723,12 +1723,12 @@ onMounted(() => {
 
 .cable-line {
   fill: none;
-  stroke: #475569;
+  stroke: var(--border-strong);
   stroke-width: 3;
   transition: stroke 0.2s;
 }
 .cable-group:hover .cable-line {
-  stroke: #38bdf8;
+  stroke: var(--accent);
   stroke-width: 4;
 }
 .cable-hit {
@@ -1738,7 +1738,7 @@ onMounted(() => {
   cursor: pointer;
 }
 .cable-line.dragging {
-  stroke: #f97316;
+  stroke: var(--warning);
   stroke-dasharray: 6 4;
 }
 
@@ -1773,7 +1773,7 @@ onMounted(() => {
 .node-icon-box {
   width: 42px;
   height: 42px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1789,14 +1789,14 @@ onMounted(() => {
 .node-title {
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .node-type-label {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 /* Ports */
@@ -1804,8 +1804,8 @@ onMounted(() => {
   position: absolute;
   width: 14px;
   height: 14px;
-  background: #fff;
-  border: 3px solid #1e293b;
+  background: var(--text-strong);
+  border: 3px solid var(--surface-3);
   border-radius: 50%;
   cursor: crosshair;
   z-index: 5;
@@ -1813,7 +1813,7 @@ onMounted(() => {
 }
 .node-port:hover {
   transform: scale(1.3);
-  background: #f97316;
+  background: var(--warning);
 }
 
 .port-input {
@@ -1829,18 +1829,18 @@ onMounted(() => {
 }
 .port-true {
   top: 24px;
-  background: #22c55e;
+  background: var(--success);
 }
 .port-false {
   top: 52px;
-  background: #ef4444;
+  background: var(--danger);
 }
 .port-label {
   position: absolute;
   right: 18px;
   font-size: 9px;
   font-weight: 800;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 /* Canvas Controls */
@@ -1850,29 +1850,29 @@ onMounted(() => {
   left: 24px;
   display: flex;
   align-items: center;
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 6px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--elev-2);
 }
 .btn-ctrl {
   background: transparent;
   border: none;
-  color: #fff;
+  color: var(--text-strong);
   width: 32px;
   height: 32px;
   font-size: 16px;
   cursor: pointer;
 }
 .btn-ctrl:hover {
-  background: #334155;
+  background: var(--surface-hover);
 }
 .zoom-level {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--text-muted);
   padding: 0 8px;
-  font-family: monospace;
+  font-family: var(--mono);
 }
 
 /* Drawer */
@@ -1900,13 +1900,13 @@ onMounted(() => {
 .drawer-head h3 {
   font-size: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-strong);
   margin: 0;
 }
 .btn-icon {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-size: 16px;
   cursor: pointer;
 }
@@ -1917,23 +1917,23 @@ onMounted(() => {
 .drawer-body label {
   display: block;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-bottom: 6px;
 }
 .drawer-body input,
 .drawer-body select,
 .drawer-body textarea {
   width: 100%;
-  background: #1e293b;
-  border: 1px solid #334155;
-  color: #fff;
+  background: var(--surface-3);
+  border: 1px solid var(--border-input);
+  color: var(--text);
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   font-size: 13px;
 }
 .drawer-actions {
   margin-top: 24px;
-  border-top: 1px solid #1f2937;
+  border-top: 1px solid var(--border);
   padding-top: 16px;
 }
 
@@ -1982,22 +1982,22 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
   border-left-width: 4px;
   padding: 10px 14px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   cursor: pointer;
   transition: transform 0.1s, background 0.1s;
 }
 .catalog-item:hover {
-  background: #334155;
+  background: var(--surface-hover);
   transform: translateY(-2px);
 }
 .item-icon {
   width: 32px;
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2009,11 +2009,11 @@ onMounted(() => {
 }
 .item-details strong {
   font-size: 13px;
-  color: #fff;
+  color: var(--text-strong);
 }
 .item-category {
   font-size: 10px;
-  color: #94a3b8;
+  color: var(--text-muted);
   text-transform: uppercase;
 }
 
@@ -2023,18 +2023,18 @@ onMounted(() => {
   overflow-y: auto;
 }
 .execution-card {
-  background: #1e293b;
-  border: 1px solid #334155;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
   border-left-width: 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 14px 18px;
   margin-bottom: 12px;
 }
 .execution-card.is-success {
-  border-left-color: #22c55e;
+  border-left-color: var(--success);
 }
 .execution-card.is-failed {
-  border-left-color: #ef4444;
+  border-left-color: var(--danger);
 }
 .exec-head {
   display: flex;
@@ -2044,16 +2044,16 @@ onMounted(() => {
 }
 .exec-time {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-left: auto;
 }
 .exec-meta {
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--text-muted);
 }
 .exec-error {
   display: block;
-  color: #f87171;
+  color: var(--tally-red);
   margin-top: 4px;
 }
 </style>
