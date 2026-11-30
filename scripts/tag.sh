@@ -22,9 +22,27 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# Node/npm sicherstellen und als Umgebungsvariablen (NODE_BIN, NODE) exportieren
+if [[ -n "${NODE_BIN:-}" && -d "$NODE_BIN" ]]; then
+  export PATH="$NODE_BIN:$PATH"
+elif ! command -v node >/dev/null 2>&1; then
+  for candidate in /opt/node22/bin /usr/local/bin "$HOME"/.nvm/versions/node/*/bin; do
+    if [[ -x "$candidate/node" ]]; then
+      export NODE_BIN="$candidate"
+      export PATH="$NODE_BIN:$PATH"
+      break
+    fi
+  done
+fi
+export NODE_BIN="${NODE_BIN:-$(dirname "$(command -v node 2>/dev/null || echo /opt/node22/bin/node)")}"
+export NODE="${NODE:-$NODE_BIN/node}"
+
 log()  { printf '\033[1;32m[tag]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[tag]\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31m[tag]\033[0m %s\n' "$*" >&2; exit 1; }
+
+command -v node >/dev/null 2>&1 || fail "node nicht gefunden (NODE_BIN setzen, z. B. NODE_BIN=/opt/node22/bin)."
+command -v npm >/dev/null 2>&1 || fail "npm nicht gefunden (PATH/NODE_BIN prüfen)."
 
 usage() {
   sed -n '3,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
