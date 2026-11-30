@@ -473,6 +473,8 @@ async function main(): Promise<void> {
     scenes,
     webhooks,
     telegramBot,
+    youtube: youtubeAuth,
+    streamers: store,
   });
 
   const app = await buildServer({

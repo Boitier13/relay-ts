@@ -209,7 +209,7 @@ export function createRelayMcpServer(
           role: 'user',
           content: {
             type: 'text',
-            text: `Entwirf einen RELAY-Automations-Workflow für folgendes Ziel: ${goal || 'Stream-Failover mit Pausenscreen und Benachrichtigung'}.\nVerfügbare Trigger: trigger_stream_state, trigger_schedule, trigger_webhook.\nVerfügbare Flow-Nodes: flow_condition (true/false Outputs), flow_cooldown, flow_delay.\nVerfügbare Actions: action_switch_streamer, action_start_playlist, action_queue_item, action_screen, action_overlay_scene, action_send_chat, action_restart_sink, action_telegram, action_webhook.\nPrüfe zuerst relay://streamers, relay://playlists und relay://scenes und lege den Workflow anschließend über relay_automations_create an.`,
+            text: `Entwirf einen RELAY-Automations-Workflow für folgendes Ziel: ${goal || 'Stream-Failover mit Pausenscreen und Benachrichtigung'}.\nVerfügbare Trigger: trigger_stream_state, trigger_schedule, trigger_webhook.\nVerfügbare Flow-Nodes: flow_condition (true/false Outputs), flow_cooldown, flow_delay.\nVerfügbare Actions: action_switch_streamer, action_start_playlist, action_queue_item, action_screen, action_overlay_scene, action_send_chat, action_restart_sink, action_telegram, action_webhook, action_youtube_create_broadcast, action_youtube_go_live.\nPrüfe zuerst relay://streamers, relay://playlists und relay://scenes und lege den Workflow anschließend über relay_automations_create an.`,
           },
         },
       ],

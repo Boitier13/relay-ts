@@ -1456,7 +1456,9 @@ export type AutomationNodeType =
   | 'action_send_chat'
   | 'action_telegram'
   | 'action_webhook'
-  | 'action_restart_sink';
+  | 'action_restart_sink'
+  | 'action_youtube_create_broadcast'
+  | 'action_youtube_go_live';
 
 export interface WorkflowPosition {
   x: number;

@@ -8,7 +8,10 @@ import type { TelegramBot } from '../telegram/bot.js';
 import type { EventBus, StatusSnapshot } from '../events.js';
 import { NotFoundError, ValidationError, toErrorMessage } from '../../utils/errors.js';
 import { readJsonFile, writeJsonFile } from '../../utils/fs.js';
-import { formatZodError } from '../config/schema.js';
+import { formatZodError, resolveStreamKey } from '../config/schema.js';
+import { resolveRelayIngestKey } from '../youtube/ingest.js';
+import type { BroadcastSummary, YouTubeAuthService } from '../youtube/service.js';
+import type { StreamerStore } from '../store/streamer-store.js';
 import {
   AutomationWorkflowCreateSchema,
   AutomationWorkflowUpdateSchema,
@@ -27,6 +30,8 @@ export interface AutomationEngineDeps {
   scenes?: SceneStore;
   webhooks?: WebhookDispatcher;
   telegramBot?: TelegramBot | null;
+  youtube?: YouTubeAuthService;
+  streamers?: StreamerStore;
 }
 
 export class AutomationEngine {
@@ -38,6 +43,8 @@ export class AutomationEngine {
   private readonly scenes?: SceneStore;
   private readonly webhooks?: WebhookDispatcher;
   private readonly telegramBot?: TelegramBot | null;
+  private readonly youtube?: YouTubeAuthService;
+  private readonly streamers?: StreamerStore;
 
   private workflows: AutomationWorkflow[] = [];
   private executionLogs: WorkflowExecutionLog[] = [];
@@ -57,6 +64,8 @@ export class AutomationEngine {
     this.scenes = deps.scenes;
     this.webhooks = deps.webhooks;
     this.telegramBot = deps.telegramBot;
+    this.youtube = deps.youtube;
+    this.streamers = deps.streamers;
   }
 
   async start(): Promise<void> {
@@ -376,6 +385,35 @@ export class AutomationEngine {
         return { outputPort: 'out' };
       }
 
+      case 'action_youtube_create_broadcast': {
+        const summary = await this.createYouTubeBroadcast(params);
+        this.logger.info(
+          { broadcast: summary.id, title: summary.title },
+          'YouTube-Broadcast über Automation erstellt',
+        );
+        return {
+          outputPort: 'out',
+          outputData: {
+            broadcast_id: summary.id,
+            broadcast_title: summary.title,
+            watch_url: summary.watch_url,
+          },
+        };
+      }
+
+      case 'action_youtube_go_live': {
+        const id = String(params.broadcast_id ?? ctx.broadcast_id ?? '').trim();
+        if (!id) {
+          throw new ValidationError(
+            'Keine Broadcast-ID: im Node hinterlegen oder eine „Broadcast erstellen"-Node vorschalten.',
+          );
+        }
+        const transition = params.transition === 'complete' ? 'complete' : 'live';
+        await this.requireYouTube().transitionBroadcastById(id, transition);
+        this.logger.info({ broadcast: id, transition }, 'YouTube-Broadcast über Automation geschaltet');
+        return { outputPort: 'out', outputData: { broadcast_id: id, transition } };
+      }
+
       case 'action_overlay_scene': {
         const sceneId = String(params.scene_id ?? '');
         if (sceneId && this.scenes) {
@@ -410,6 +448,63 @@ export class AutomationEngine {
       default:
         return { outputPort: 'out' };
     }
+  }
+
+  /** Throws a clear validation error when YouTube is not connected. */
+  private requireYouTube(): YouTubeAuthService {
+    if (!this.youtube || !this.youtube.status().connected) {
+      throw new ValidationError('YouTube ist nicht verbunden. Bitte zuerst im YouTube-Tab verbinden.');
+    }
+    return this.youtube;
+  }
+
+  /**
+   * Broadcasts created through RELAY must use the ingest RELAY is streaming
+   * to. With a streamer_id the broadcast binds to that streamer's key,
+   * otherwise to the active/preferred ingest (mirrors the API route).
+   */
+  private resolveIngestKey(streamerId: string): string {
+    if (!this.streamers) {
+      throw new ValidationError('Automation-Engine hat keinen Zugriff auf die Streamer-Liste.');
+    }
+    if (streamerId) {
+      const streamer = this.streamers.require(streamerId);
+      const { key } = resolveStreamKey(streamer);
+      if (!key) {
+        throw new ValidationError(`Für Streamer "${streamerId}" ist kein YouTube-Key hinterlegt.`);
+      }
+      return key;
+    }
+    return resolveRelayIngestKey(
+      this.streamers,
+      this.supervisor.buildStatus()?.active_streamer_id ?? null,
+    );
+  }
+
+  private async createYouTubeBroadcast(params: Record<string, unknown>): Promise<BroadcastSummary> {
+    const youtube = this.requireYouTube();
+    const title = String(params.title ?? '').trim();
+    if (!title) {
+      throw new ValidationError('„Broadcast erstellen" benötigt einen Titel.');
+    }
+    const startInMinutes = Math.max(Number(params.start_in_minutes ?? 0) || 0, 0);
+    const privacy = params.privacy;
+    const privacyValue =
+      privacy === 'public' || privacy === 'unlisted' || privacy === 'private' ? privacy : undefined;
+    return youtube.createBroadcast(
+      {
+        title,
+        description: String(params.description ?? '').trim() || undefined,
+        scheduled_start: new Date(Date.now() + startInMinutes * 60_000).toISOString(),
+        privacy: privacyValue,
+        enable_dvr: typeof params.enable_dvr === 'boolean' ? params.enable_dvr : undefined,
+        enable_auto_start:
+          typeof params.enable_auto_start === 'boolean' ? params.enable_auto_start : undefined,
+        enable_auto_stop:
+          typeof params.enable_auto_stop === 'boolean' ? params.enable_auto_stop : undefined,
+      },
+      this.resolveIngestKey(String(params.streamer_id ?? '').trim()),
+    );
   }
 
   private initEventListeners(): void {

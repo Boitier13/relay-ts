@@ -242,4 +242,242 @@ describe('AutomationEngine', () => {
 
     engine.stop();
   });
+
+  it('creates a YouTube broadcast and chains the id into a go-live node', async () => {
+    const createBroadcast = vi.fn().mockResolvedValue({
+      id: 'bc-123',
+      title: 'Gaming Live',
+      watch_url: 'https://youtu.be/bc-123',
+    });
+    const transitionBroadcastById = vi.fn().mockResolvedValue({ ok: true, status: 'live' });
+    const ytEngine = new AutomationEngine({
+      filePath: '/tmp/test-automations-yt.json',
+      logger: mockLogger,
+      supervisor,
+      bus,
+      youtube: {
+        status: vi.fn().mockReturnValue({ connected: true }),
+        createBroadcast,
+        transitionBroadcastById,
+      } as any,
+      streamers: {
+        list: () => [{ id: 'gamer', name: 'Gamer', enabled: true, priority: 1, youtube_key: 'key-gamer' }],
+        require: (id: string) => ({ id, name: id, enabled: true, priority: 1, youtube_key: `key-${id}` }),
+      } as any,
+    });
+
+    const wf = await ytEngine.createWorkflow({
+      name: 'YT Live',
+      enabled: true,
+      nodes: [
+        { id: 't', type: 'trigger_webhook', name: 'Hook', position: { x: 0, y: 0 }, parameters: {} },
+        {
+          id: 'c',
+          type: 'action_youtube_create_broadcast',
+          name: 'Broadcast erstellen',
+          position: { x: 200, y: 0 },
+          parameters: {
+            title: 'Gaming Live',
+            description: 'Abendgaming',
+            start_in_minutes: 5,
+            privacy: 'unlisted',
+            streamer_id: 'gamer',
+          },
+        },
+        { id: 'g', type: 'action_youtube_go_live', name: 'Live schalten', position: { x: 400, y: 0 }, parameters: {} },
+      ],
+      connections: [
+        { id: 'e1', fromNode: 't', fromOutput: 'out', toNode: 'c', toInput: 'in' },
+        { id: 'e2', fromNode: 'c', fromOutput: 'out', toNode: 'g', toInput: 'in' },
+      ],
+    });
+
+    const res = await ytEngine.executeWorkflow(wf.id, 't');
+    expect(res.status).toBe('success');
+    expect(res.executedNodeIds).toEqual(['t', 'c', 'g']);
+    expect(createBroadcast).toHaveBeenCalledTimes(1);
+    const [input, key] = createBroadcast.mock.calls[0] as [
+      Record<string, unknown>,
+      string,
+      unknown,
+    ];
+    expect(key).toBe('key-gamer');
+    expect(input.title).toBe('Gaming Live');
+    expect(input.description).toBe('Abendgaming');
+    expect(input.privacy).toBe('unlisted');
+    expect(Date.parse(String(input.scheduled_start))).toBeGreaterThan(Date.now() + 4 * 60_000);
+    expect(transitionBroadcastById).toHaveBeenCalledTimes(1);
+    expect(transitionBroadcastById).toHaveBeenCalledWith('bc-123', 'live');
+  });
+
+  it('binds the broadcast to the active relay ingest when no streamer is set', async () => {
+    const createBroadcast = vi.fn().mockResolvedValue({ id: 'bc-9', title: 'Auto', watch_url: '' });
+    const ytEngine = new AutomationEngine({
+      filePath: '/tmp/test-automations-yt2.json',
+      logger: mockLogger,
+      supervisor,
+      bus,
+      youtube: {
+        status: vi.fn().mockReturnValue({ connected: true }),
+        createBroadcast,
+        transitionBroadcastById: vi.fn(),
+      } as any,
+      streamers: {
+        list: () => [{ id: 'alice', name: 'Alice', enabled: true, priority: 1, youtube_key: 'key-alice' }],
+        require: () => {
+          throw new Error('unused');
+        },
+      } as any,
+    });
+
+    const wf = await ytEngine.createWorkflow({
+      name: 'Ingest Bind',
+      enabled: true,
+      nodes: [
+        { id: 't', type: 'trigger_webhook', name: 'Hook', position: { x: 0, y: 0 }, parameters: {} },
+        {
+          id: 'c',
+          type: 'action_youtube_create_broadcast',
+          name: 'Broadcast erstellen',
+          position: { x: 200, y: 0 },
+          parameters: { title: 'Auto' },
+        },
+      ],
+      connections: [{ id: 'e1', fromNode: 't', fromOutput: 'out', toNode: 'c', toInput: 'in' }],
+    });
+
+    const res = await ytEngine.executeWorkflow(wf.id, 't');
+    expect(res.status).toBe('success');
+    // supervisor mock reports alice as active streamer -> her ingest key
+    expect(createBroadcast.mock.calls[0]![1]).toBe('key-alice');
+  });
+
+  it('goes live with an explicit broadcast id and supports complete', async () => {
+    const transitionBroadcastById = vi.fn().mockResolvedValue({ ok: true, status: 'complete' });
+    const ytEngine = new AutomationEngine({
+      filePath: '/tmp/test-automations-yt3.json',
+      logger: mockLogger,
+      supervisor,
+      bus,
+      youtube: {
+        status: vi.fn().mockReturnValue({ connected: true }),
+        createBroadcast: vi.fn(),
+        transitionBroadcastById,
+      } as any,
+    });
+
+    const wf = await ytEngine.createWorkflow({
+      name: 'Beenden',
+      enabled: true,
+      nodes: [
+        { id: 't', type: 'trigger_webhook', name: 'Hook', position: { x: 0, y: 0 }, parameters: {} },
+        {
+          id: 'g',
+          type: 'action_youtube_go_live',
+          name: 'Beenden',
+          position: { x: 200, y: 0 },
+          parameters: { broadcast_id: 'bc-42', transition: 'complete' },
+        },
+      ],
+      connections: [{ id: 'e1', fromNode: 't', fromOutput: 'out', toNode: 'g', toInput: 'in' }],
+    });
+
+    const res = await ytEngine.executeWorkflow(wf.id, 't');
+    expect(res.status).toBe('success');
+    expect(transitionBroadcastById).toHaveBeenCalledWith('bc-42', 'complete');
+  });
+
+  it('fails the workflow with a clear error when no broadcast id is available', async () => {
+    const ytEngine = new AutomationEngine({
+      filePath: '/tmp/test-automations-yt4.json',
+      logger: mockLogger,
+      supervisor,
+      bus,
+      youtube: {
+        status: vi.fn().mockReturnValue({ connected: true }),
+        createBroadcast: vi.fn(),
+        transitionBroadcastById: vi.fn(),
+      } as any,
+    });
+
+    const wf = await ytEngine.createWorkflow({
+      name: 'Ohne ID',
+      enabled: true,
+      nodes: [
+        { id: 't', type: 'trigger_webhook', name: 'Hook', position: { x: 0, y: 0 }, parameters: {} },
+        { id: 'g', type: 'action_youtube_go_live', name: 'Live schalten', position: { x: 200, y: 0 }, parameters: {} },
+      ],
+      connections: [{ id: 'e1', fromNode: 't', fromOutput: 'out', toNode: 'g', toInput: 'in' }],
+    });
+
+    const res = await ytEngine.executeWorkflow(wf.id, 't');
+    expect(res.status).toBe('failed');
+    expect(res.error).toMatch(/Broadcast-ID/);
+    expect(ytEngine.getExecutionLogs()[0]!.status).toBe('failed');
+  });
+
+  it('fails when YouTube is not connected or the title is missing', async () => {
+    const disconnectedEngine = new AutomationEngine({
+      filePath: '/tmp/test-automations-yt5.json',
+      logger: mockLogger,
+      supervisor,
+      bus,
+      youtube: {
+        status: vi.fn().mockReturnValue({ connected: false }),
+      } as any,
+      streamers: {
+        list: () => [],
+        require: () => ({ id: 'gamer', youtube_key: 'key-gamer' }),
+      } as any,
+    });
+
+    const wf = await disconnectedEngine.createWorkflow({
+      name: 'Offline YT',
+      enabled: true,
+      nodes: [
+        { id: 't', type: 'trigger_webhook', name: 'Hook', position: { x: 0, y: 0 }, parameters: {} },
+        {
+          id: 'c',
+          type: 'action_youtube_create_broadcast',
+          name: 'Broadcast erstellen',
+          position: { x: 200, y: 0 },
+          parameters: { title: 'Nope' },
+        },
+      ],
+      connections: [{ id: 'e1', fromNode: 't', fromOutput: 'out', toNode: 'c', toInput: 'in' }],
+    });
+    const res = await disconnectedEngine.executeWorkflow(wf.id, 't');
+    expect(res.status).toBe('failed');
+    expect(res.error).toMatch(/nicht verbunden/);
+
+    const connectedEngine = new AutomationEngine({
+      filePath: '/tmp/test-automations-yt6.json',
+      logger: mockLogger,
+      supervisor,
+      bus,
+      youtube: { status: vi.fn().mockReturnValue({ connected: true }) } as any,
+      streamers: {
+        list: () => [],
+        require: () => ({ id: 'gamer', youtube_key: 'key-gamer' }),
+      } as any,
+    });
+    const wf2 = await connectedEngine.createWorkflow({
+      name: 'Ohne Titel',
+      enabled: true,
+      nodes: [
+        { id: 't', type: 'trigger_webhook', name: 'Hook', position: { x: 0, y: 0 }, parameters: {} },
+        {
+          id: 'c',
+          type: 'action_youtube_create_broadcast',
+          name: 'Broadcast erstellen',
+          position: { x: 200, y: 0 },
+          parameters: { title: '   ' },
+        },
+      ],
+      connections: [{ id: 'e1', fromNode: 't', fromOutput: 'out', toNode: 'c', toInput: 'in' }],
+    });
+    const res2 = await connectedEngine.executeWorkflow(wf2.id, 't');
+    expect(res2.status).toBe('failed');
+    expect(res2.error).toMatch(/Titel/);
+  });
 });

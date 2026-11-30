@@ -449,6 +449,13 @@ Defaults → streamers.yml (settings) → settings.yml → .env (nur fehlende Ke
   geplante Zeit; ein vollständiger Stop beendet nur RELAY-Broadcasts.
   Studio-/Quick-Live-Broadcasts bleiben unberührt. Fehler dürfen den Stream
   nie beeinflussen.
+- YouTube-Automation-Nodes: Der Automation-Baukasten kennt
+  `action_youtube_create_broadcast` (Broadcast mit Titel/Beschreibung/Sichtbarkeit
+  und geplantem Start als `start_in_minutes`-Offset; gebunden am aktiven RELAY-Ingest
+  oder am Streamer-Key) und `action_youtube_go_live` (Transition `live`, optional
+  `complete`; Broadcast-ID aus dem Node-Parameter oder aus `broadcast_id` im
+  Kontext einer vorgeschalteten Erstellen-Node). Beide Nodes failen den
+  Workflow-Run sichtbar, wenn YouTube nicht verbunden ist.
 - Die Automatik ist über `settings.youtube` (`auto_transition`, `auto_mode`,
   `auto_start`, `auto_stop`) und `YOUTUBE_*`-Env abschaltbar; `auto_mode`
   kennt `off`, `relay_only` (Default) und `all`. Request-Werte (`privacy`,

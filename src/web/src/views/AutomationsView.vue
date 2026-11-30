@@ -184,6 +184,22 @@ const NODE_CATALOG: NodeTypeDef[] = [
     outputs: ['out'],
   },
   {
+    type: 'action_youtube_create_broadcast',
+    label: 'YT-Broadcast erstellen',
+    category: 'action',
+    icon: '🎬',
+    color: 'var(--module-youtube)',
+    outputs: ['out'],
+  },
+  {
+    type: 'action_youtube_go_live',
+    label: 'YT: Live schalten',
+    category: 'action',
+    icon: '🔴',
+    color: 'var(--module-youtube)',
+    outputs: ['out'],
+  },
+  {
     type: 'action_telegram',
     label: 'Telegram Alert',
     category: 'action',
@@ -1369,6 +1385,75 @@ onMounted(() => {
                 placeholder="Streamer offline gegangen"
                 @blur="saveCurrentWorkflow"
               />
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'action_youtube_create_broadcast'">
+            <div class="field">
+              <label>Titel</label>
+              <input
+                v-model="selectedNode.parameters.title"
+                type="text"
+                placeholder="z. B. Gaming Live"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+            <div class="field">
+              <label>Beschreibung (optional)</label>
+              <textarea
+                :value="String(selectedNode.parameters.description ?? '')"
+                rows="3"
+                placeholder="Sendungsinhalte, Links, Credits"
+                @input="selectedNode.parameters.description = ($event.target as HTMLTextAreaElement).value"
+                @blur="saveCurrentWorkflow"
+              ></textarea>
+            </div>
+            <div class="field">
+              <label>Sichtbarkeit</label>
+              <select v-model="selectedNode.parameters.privacy" @change="saveCurrentWorkflow">
+                <option value="">Standard (Einstellungen)</option>
+                <option value="public">Öffentlich</option>
+                <option value="unlisted">Nicht gelistet</option>
+                <option value="private">Privat</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Geplanter Start (in Minuten)</label>
+              <input
+                v-model.number="selectedNode.parameters.start_in_minutes"
+                type="number"
+                min="0"
+                placeholder="0"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+            <div class="field">
+              <label>Ingest / Streamer</label>
+              <select v-model="selectedNode.parameters.streamer_id" @change="saveCurrentWorkflow">
+                <option value="">RELAY-Ingest (aktiver / bevorzugter Streamer)</option>
+                <option v-for="s in store.streamers" :key="s.id" :value="s.id">
+                  {{ s.name }} (@{{ s.tiktok }})
+                </option>
+              </select>
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'action_youtube_go_live'">
+            <div class="field">
+              <label>Broadcast-ID (leer = ID aus Erstellen-Node)</label>
+              <input
+                v-model="selectedNode.parameters.broadcast_id"
+                type="text"
+                placeholder="Von vorheriger Erstellen-Node übernommen"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+            <div class="field">
+              <label>Status</label>
+              <select v-model="selectedNode.parameters.transition" @change="saveCurrentWorkflow">
+                <option value="live">Live schalten</option>
+                <option value="complete">Beenden (complete)</option>
+              </select>
             </div>
           </template>
 
