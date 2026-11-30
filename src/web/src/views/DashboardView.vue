@@ -509,6 +509,10 @@ onBeforeUnmount(() => {
         :class="{ 'is-mob-active': mobileTab === 'live' || mobileTab === 'discovery' }"
         aria-label="Quellen und Discovery"
       >
+        <div class="wb-pane-head mono">
+          <span>01 // QUELLEN &amp; DISCOVERY</span>
+          <span>{{ liveStreamersCount }} LIVE</span>
+        </div>
         <section
           class="card cockpit-streamers mob-subpane is-mob-active"
           aria-labelledby="cockpit-streamer-title"
@@ -655,6 +659,10 @@ onBeforeUnmount(() => {
         :class="{ 'is-mob-active': mobileTab === 'queue' || mobileTab === 'monitor' }"
         aria-label="Program-Monitor und Regie-Queue"
       >
+        <div class="wb-pane-head mono">
+          <span>02 // PROGRAM MONITOR BUS</span>
+          <span>{{ state === 'live' ? 'PGM ON AIR' : state === 'paused' ? 'HOLD SLATE' : 'STANDBY' }}</span>
+        </div>
         <div
           v-if="!isMobile || mobileTab === 'monitor'"
           class="program-tally-frame"
@@ -707,6 +715,10 @@ onBeforeUnmount(() => {
         :class="{ 'is-mob-active': mobileTab === 'stats' }"
         aria-label="Inspector, Vitals und Einnahmen"
       >
+        <div class="wb-pane-head mono">
+          <span>03 // TELEMETRY, EARNINGS &amp; CHAT</span>
+          <span>{{ formatNumber(status?.watchdog.stall_count) }} STALLS</span>
+        </div>
         <section class="cockpit-vitals-compact" aria-label="System-Vitals">
           <ModuleVital
             label="Quelle"
@@ -868,15 +880,15 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.cockpit-v2 { display: flex; flex-direction: column; gap: 10px; }
+.cockpit-v2 { display: flex; flex-direction: column; gap: 8px; }
 .cockpit-command-bar {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-card, 12px);
-  background: var(--glass-bg-strong, var(--surface-2));
+  border-radius: var(--radius-card, 3px);
+  background: var(--surface-1);
 }
 .cockpit-status-compact {
   display: flex;
@@ -888,9 +900,35 @@ onBeforeUnmount(() => {
 .cockpit-top-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .workbench-grid {
   display: grid;
-  grid-template-columns: minmax(230px, 25%) minmax(0, 1fr) minmax(260px, 27%);
-  gap: 12px;
-  align-items: start;
+  grid-template-columns: minmax(240px, 26%) minmax(0, 1fr) minmax(260px, 27%);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  align-items: stretch;
+}
+.wb-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+.cockpit-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: var(--surface-1);
+  min-height: 0;
+  container-type: inline-size;
+}
+.cockpit-col-stage {
+  background: var(--bg);
 }
 .program-tally-frame {
   display: flex;
@@ -898,9 +936,9 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 6px;
   border-radius: var(--radius-card);
-  border: 2px solid var(--border);
-  background: var(--surface-1);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  border: 2px solid var(--border-strong);
+  background: var(--oled, #07080a);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .program-tally-frame.is-on-air {
   border-color: var(--tally-red, #ef4444);
@@ -910,7 +948,6 @@ onBeforeUnmount(() => {
   border-color: var(--tally-green, #10b981);
   box-shadow: var(--glow-success);
 }
-.cockpit-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; container-type: inline-size; }
 .cockpit-vitals-compact { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @container (max-width: 220px) {
   .cockpit-vitals-compact { grid-template-columns: 1fr; }
@@ -995,6 +1032,7 @@ onBeforeUnmount(() => {
   }
   .workbench-grid { grid-template-columns: 1fr; }
   .cockpit-col-inspector { display: flex; flex-direction: column; }
+  .wb-pane-head { display: none; }
   .mob-pane { display: none; }
   .mob-pane.is-mob-active { display: flex; }
   .mob-subpane { display: none; }

@@ -26,36 +26,37 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Surfaces — Director Workbench */
-  --bg: #0b0c10;
-  --bg-soft: #101218;
-  --surface: #101218;
-  --surface-1: #101218;
-  --surface-2: #161922;
-  --surface-3: #1d212d;
-  --surface-hover: #242938;
+  /* Surfaces — Industrial Broadcast Workbench */
+  --bg: #0c0d10;
+  --bg-soft: #121419;
+  --surface: #121419;
+  --surface-1: #121419;
+  --surface-2: #161920;
+  --surface-3: #1b1f28;
+  --surface-hover: #222733;
+  --oled: #07080a;
 
   /* Borders */
-  --border: #252a38;
-  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border: #232730;
+  --border-subtle: #1c2029;
   --border-top: rgba(255, 255, 255, 0.08);
-  --border-strong: #374054;
-  --border-input: #31384b;
+  --border-strong: #323846;
+  --border-input: #323846;
 
   /* Text */
-  --text: #f1f5f9;
+  --text: #eef1f6;
   --text-strong: #ffffff;
-  --text-muted: #94a3b8;
-  --text-dim: #64748b;
-  --muted: #94a3b8;
-  --inverse: #090a0d;
+  --text-muted: #9aa3b2;
+  --text-dim: #626b7c;
+  --muted: #9aa3b2;
+  --inverse: #07080a;
 
   /* Accent (Cobalt Studio) */
   --accent: #3b82f6;
   --accent-hover: #60a5fa;
   --accent-strong: #2563eb;
   --accent-soft: rgba(59, 130, 246, 0.16);
-  --accent-border: rgba(59, 130, 246, 0.45);
+  --accent-border: rgba(59, 130, 246, 0.5);
   --accent-text: #93c5fd;
   --on-accent: #ffffff;
 
@@ -64,17 +65,19 @@
   --tally-red-soft: rgba(239, 68, 68, 0.14);
   --tally-green: #10b981;
   --tally-green-soft: rgba(16, 185, 129, 0.14);
+  --tally-amber: #f59e0b;
+  --tally-amber-soft: rgba(245, 158, 11, 0.15);
   --success: #10b981;
   --success-soft: rgba(16, 185, 129, 0.14);
   --success-border: rgba(16, 185, 129, 0.42);
   --warning: #f59e0b;
-  --warning-soft: rgba(245, 158, 11, 0.14);
-  --warning-border: rgba(245, 158, 11, 0.42);
+  --warning-soft: rgba(245, 158, 11, 0.15);
+  --warning-border: rgba(245, 158, 11, 0.45);
   --danger: #ef4444;
   --danger-soft: rgba(239, 68, 68, 0.14);
-  --danger-border: rgba(239, 68, 68, 0.45);
+  --danger-border: rgba(239, 68, 68, 0.48);
   --info: #3b82f6;
-  --info-soft: rgba(59, 130, 246, 0.14);
+  --info-soft: rgba(59, 130, 246, 0.16);
 
   /* Module colors (hue = identity, never the only signal) */
   --module-source: #22d3ee;
@@ -94,26 +97,26 @@
   --module-media: #2dd4bf;
   --module-media-soft: rgba(45, 212, 191, 0.12);
 
-  /* Shape — Director Workbench: crisp 8 / 6 / 999 */
-  --radius-card: 8px;
-  --radius-control: 6px;
-  --radius-pill: 999px;
+  /* Shape — Industrial Broadcast Workbench: crisp 3px hardware corners */
+  --radius-card: 3px;
+  --radius-control: 3px;
+  --radius-pill: 3px;
   --radius: var(--radius-card);
   --radius-sm: var(--radius-control);
-  --radius-lg: 12px;
+  --radius-lg: 4px;
 
-  /* Elevation — three surface levels instead of a border hierarchy (#88) */
-  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.28), 0 1px 1px rgba(0, 0, 0, 0.16);
-  --elev-2: 0 8px 24px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.2);
-  --elev-3: 0 24px 70px rgba(0, 0, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.32);
+  /* Hardware elevation — crisp top bevel & sunken shadow */
+  --elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 #050608;
+  --elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.5);
+  --elev-3: 0 20px 50px rgba(0, 0, 0, 0.65), 0 6px 18px rgba(0, 0, 0, 0.4);
   --shadow: var(--elev-3);
   --shadow-sm: var(--elev-1);
   --shadow-md: var(--elev-2);
 
   /* Motion — respects prefers-reduced-motion (base.css) */
-  --motion-fast: 120ms;
-  --motion-base: 180ms;
-  --motion-slow: 260ms;
+  --motion-fast: 100ms;
+  --motion-base: 150ms;
+  --motion-slow: 220ms;
   --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Type */
@@ -125,25 +128,25 @@
 
   /* Layout */
   --sidebar-w: 236px;
-  --header-h: 60px;
-  --space-page: clamp(10px, 1.8vw, 22px);
+  --header-h: 44px;
+  --space-page: clamp(8px, 1vw, 12px);
 
-  /* Glass */
-  --glass-bg: rgba(16, 18, 24, 0.88);
-  --glass-bg-strong: rgba(16, 18, 24, 0.96);
-  --glass-border: #252a38;
-  --glass-highlight: rgba(255, 255, 255, 0.05);
-  --glass-blur: 14px;
+  /* Matte Hardware (no blurry web glassmorphism) */
+  --glass-bg: #121419;
+  --glass-bg-strong: #161920;
+  --glass-border: #232730;
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --glass-blur: 0px;
 
-  /* Glow */
-  --glow-accent: 0 0 0 1px rgba(59, 130, 246, 0.45), 0 0 16px rgba(59, 130, 246, 0.18);
-  --glow-success: 0 0 0 1px rgba(16, 185, 129, 0.4), 0 0 16px rgba(16, 185, 129, 0.18);
-  --glow-danger: 0 0 0 1px rgba(239, 68, 68, 0.45), 0 0 18px rgba(239, 68, 68, 0.22);
-  --glow-warning: 0 0 0 1px rgba(245, 158, 11, 0.4), 0 0 16px rgba(245, 158, 11, 0.18);
+  /* Glow — strictly reserved for tally indicators */
+  --glow-accent: 0 0 0 1px rgba(59, 130, 246, 0.5);
+  --glow-success: 0 0 0 1px rgba(16, 185, 129, 0.5), 0 0 12px rgba(16, 185, 129, 0.16);
+  --glow-danger: 0 0 0 1px rgba(239, 68, 68, 0.55), 0 0 14px rgba(239, 68, 68, 0.2);
+  --glow-warning: 0 0 0 1px rgba(245, 158, 11, 0.5), 0 0 12px rgba(245, 158, 11, 0.18);
 
-  /* Ambient background accents */
-  --bg-glow-1: rgba(59, 130, 246, 0.05);
-  --bg-glow-2: rgba(239, 68, 68, 0.04);
+  /* Ambient background accents (disabled in matte hardware mode) */
+  --bg-glow-1: transparent;
+  --bg-glow-2: transparent;
 }
 
 /* ------------------------------------------------------------------ Light · Amber CRT (paper) */
@@ -158,6 +161,7 @@
   --surface-2: #f2e8d5;
   --surface-3: #e7d9c0;
   --surface-hover: #ecdfca;
+  --oled: #efe4cf;
 
   --border: rgba(90, 60, 20, 0.2);
   --border-subtle: rgba(90, 60, 20, 0.13);

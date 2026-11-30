@@ -8,9 +8,11 @@ import {
   sectionFor,
 } from '@/src/navigation';
 import { prefetchPath } from '@/src/router/prefetch';
+import { useMediaQuery } from '@/src/composables/useMediaQuery';
 import { useStore } from '@/src/composables/useStore';
 
 const { store } = useStore();
+const isMobile = useMediaQuery('(max-width: 640px)');
 
 /** Green dot while the sink is on air (#88). */
 const streaming = computed(() => {
@@ -59,6 +61,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
   <nav
+    v-if="isMobile"
     class="bottom-nav"
     :class="`side-${desktopNavSide}`"
     aria-label="Hauptnavigation"

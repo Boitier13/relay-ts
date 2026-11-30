@@ -7,15 +7,18 @@ import { SECTIONS, sectionEntry, sectionFor } from '@/src/navigation';
 import { prefetchPath } from '@/src/router/prefetch';
 import { openOmniSearch } from '@/src/composables/useOmniSearch';
 import { openDiscoveryPanel } from '@/src/composables/useDiscoveryPanel';
+import { useMediaQuery } from '@/src/composables/useMediaQuery';
 import { useTikTokAccounts } from '@/src/composables/useTikTokAccounts';
 import { logout, useStore } from '@/src/composables/useStore';
 import { pushToast } from '@/src/composables/useToast';
 import { useTheme } from '@/src/composables/useTheme';
 import { usePwa } from '@/src/composables/usePwa';
+import { formatUptime } from '@/src/utils/format';
 
 const route = useRoute();
 const router = useRouter();
 const { store } = useStore();
+const isMobile = useMediaQuery('(max-width: 640px)');
 const activeSection = computed(() => sectionFor(route.meta.section)?.id ?? null);
 const sectionEntries = computed<Record<string, string>>(() => {
   const map: Record<string, string> = {};
@@ -116,14 +119,18 @@ onBeforeUnmount(() => {
 <template>
   <header class="app-header">
     <div class="header-brand">
-      <img class="header-logo" src="/logo.svg" alt="" width="26" height="26" aria-hidden="true" />
+      <img class="header-logo" src="/logo.svg" alt="" width="24" height="24" aria-hidden="true" />
       <span class="header-title">RELAY</span>
-      <span class="header-sub">Director</span>
+      <span class="header-sub">// {{ store.status?.version ?? 'CONSOLE' }}</span>
     </div>
 
-    <nav class="top-command-nav" aria-label="Hauptnavigation">
+    <div class="oled-header-tc desktop-only-inline mono" title="Stream-Uptime">
+      UP {{ formatUptime(store.status?.uptime_seconds) }}
+    </div>
+
+    <nav v-if="!isMobile" class="top-command-nav" aria-label="Hauptnavigation">
       <RouterLink
-        v-for="section in SECTIONS"
+        v-for="(section, idx) in SECTIONS"
         :key="section.id"
         :to="sectionEntries[section.id]"
         class="top-cmd-link"
@@ -132,6 +139,7 @@ onBeforeUnmount(() => {
         @pointerenter="prefetchPath(sectionEntries[section.id])"
         @focus="prefetchPath(sectionEntries[section.id])"
       >
+        <span class="fkey" aria-hidden="true">F{{ idx + 1 }}</span>
         {{ section.label }}
       </RouterLink>
     </nav>
@@ -495,7 +503,14 @@ onBeforeUnmount(() => {
   transform: translateY(-6px);
 }
 
-@media (max-width: 680px) {
+@media (max-width: 1024px) {
+  .omni-search-trigger .hide-xs,
+  .header-kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 920px) {
   .desktop-actions {
     display: none;
   }

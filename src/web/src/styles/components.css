@@ -9,14 +9,12 @@
 .card {
   position: relative;
   min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--glass-border);
+  padding: 12px;
+  border: 1px solid var(--border);
   border-top-color: var(--border-top);
   border-radius: var(--radius-card);
-  background: linear-gradient(180deg, var(--glass-bg-strong), var(--glass-bg));
-  box-shadow: var(--elev-1), inset 0 1px 0 var(--border-top);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
+  background: var(--surface-1);
+  box-shadow: inset 0 1px 0 var(--border-top);
 }
 
 /* Elevation levels for `AppCard` (#88). Level 1 is flat, 2 lifts interactive
@@ -208,27 +206,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 15px;
-  border: 1px solid var(--border);
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
   border-top-color: var(--border-top);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  border-radius: var(--radius-control);
+  background: var(--surface-3);
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+  box-shadow: inset 0 1px 0 var(--border-top), 0 1px 0 #050608;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.12s ease,
-    box-shadow 0.15s ease;
+    background 0.1s ease,
+    border-color 0.1s ease,
+    color 0.1s ease,
+    transform 0.06s ease;
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: translateY(1px);
 }
 
 .btn:hover {
@@ -359,13 +357,16 @@ a.btn.is-disabled {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
   background: var(--surface-2);
   color: var(--text-muted);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -463,17 +464,18 @@ input[type='email'],
 select,
 textarea {
   width: 100%;
-  min-height: 38px;
-  padding: 0 11px;
-  background: var(--surface-1);
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius-sm);
+  min-height: 32px;
+  padding: 0 9px;
+  background: var(--oled, #07080a);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.75);
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 12.5px;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    background 0.15s ease;
+    border-color 0.12s ease,
+    box-shadow 0.12s ease,
+    background 0.12s ease;
 }
 
 textarea {

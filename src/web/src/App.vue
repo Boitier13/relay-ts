@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import AppHeader from '@/src/components/AppHeader.vue';
 import AppBottomNav from '@/src/components/AppBottomNav.vue';
 import SectionTabs from '@/src/components/SectionTabs.vue';
+import WorkbenchBottomDock from '@/src/components/cockpit/WorkbenchBottomDock.vue';
 import ToastHost from '@/src/components/ToastHost.vue';
 import PwaPrompt from '@/src/components/PwaPrompt.vue';
 import ConfirmDialog from '@/src/components/ConfirmDialog.vue';
@@ -73,6 +74,7 @@ onBeforeUnmount(() => {
           </Transition>
         </RouterView>
       </main>
+      <WorkbenchBottomDock />
       <footer class="app-footer">
         <span v-if="store.status" class="app-footer-vitals">
           Quelle: {{ store.status.source.connected ? `${store.status.source.bitrate_kbps ?? 0} kbps` : 'Offline' }}

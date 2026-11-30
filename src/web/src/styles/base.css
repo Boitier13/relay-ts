@@ -20,13 +20,10 @@ body {
   max-width: 100%;
   overflow-x: hidden;
   font-family: var(--font);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--text);
-  background:
-    radial-gradient(1100px 620px at 86% -12%, var(--bg-glow-1), transparent 60%),
-    radial-gradient(820px 520px at -10% 104%, var(--bg-glow-2), transparent 62%),
-    var(--bg);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

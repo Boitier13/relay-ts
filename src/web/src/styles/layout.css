@@ -10,29 +10,46 @@
 .app-main {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  padding-bottom: 24px;
+  min-height: 100dvh;
+  padding-bottom: 0;
 }
 
-/* Top-Command-Bar replaces the floating side rail on tablet & desktop. */
+/* Top-Command-Bar: kantenbündige Hardware-Tasten-Leiste */
 .top-command-nav {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: stretch;
+  gap: 1px;
   margin-left: 8px;
+  background: var(--border);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  align-self: stretch;
 }
 
 .top-cmd-link {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 0 11px;
-  border-radius: var(--radius-control);
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--surface-1);
   color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   white-space: nowrap;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.top-cmd-link .fkey {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--text-dim);
+  padding: 1px 4px;
+  border: 1px solid var(--border);
+  background: var(--oled, #07080a);
+  border-radius: 2px;
 }
 
 .top-cmd-link:hover {
@@ -43,8 +60,13 @@
 
 .top-cmd-link.is-active {
   background: var(--surface-3);
-  color: var(--text-strong);
-  box-shadow: inset 0 1px 0 var(--border-top);
+  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--accent), inset 0 1px 0 var(--border-top);
+}
+
+.top-cmd-link.is-active .fkey {
+  color: var(--accent-text);
+  border-color: var(--accent);
 }
 
 @media (max-width: 640px) {
@@ -64,7 +86,7 @@
   width: 100%;
   max-width: none;
   margin: 0 auto;
-  padding: 12px var(--space-page) 20px;
+  padding: 8px 10px 12px;
 }
 
 .content:focus {
@@ -286,13 +308,11 @@
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-height: var(--header-h);
-  padding: 0 28px;
-  background: var(--glass-bg);
-  border-bottom: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
+  padding: 0 12px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
 }
 
 .menu-toggle {
@@ -318,6 +338,17 @@
   font-family: var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.oled-header-tc {
+  padding: 3px 8px;
+  background: var(--oled, #07080a);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--accent-text);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .header-status {
@@ -494,16 +525,15 @@
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   max-width: 100%;
-  padding: 6px var(--space-page);
+  min-height: 34px;
+  padding: 3px 12px;
   overflow-x: auto;
   scrollbar-width: none;
-  background: var(--glass-bg);
-  border-bottom: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
 }
 
 .section-tabs::-webkit-scrollbar {
@@ -513,24 +543,26 @@
 .section-tab {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
-  padding: 0 14px;
+  min-height: 26px;
+  padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: 2px;
   color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   white-space: nowrap;
   transition:
-    color 0.15s ease,
-    background 0.15s ease,
-    border-color 0.15s ease;
+    color 0.12s ease,
+    background 0.12s ease,
+    border-color 0.12s ease;
 }
 
 .section-tab:hover {
   color: var(--text-strong);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-3);
   text-decoration: none;
 }
 
@@ -826,19 +858,31 @@
 
 @media (max-width: 1024px) {
   .content {
-    padding: 16px var(--space-page) 32px;
+    padding: 10px 10px 16px;
   }
 
   .app-header {
-    padding: 0 18px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .header-sub,
+  .oled-header-tc,
+  .top-cmd-link .fkey {
+    display: none;
+  }
+
+  .top-cmd-link {
+    padding: 0 9px;
+    font-size: 11px;
   }
 
   .section-tabs {
-    padding: 6px 18px;
+    padding: 3px 12px;
   }
 
   .app-footer {
-    padding: 12px 18px 20px;
+    padding: 8px 12px 14px;
   }
 }
 
