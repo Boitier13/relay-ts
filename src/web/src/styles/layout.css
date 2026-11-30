@@ -79,6 +79,21 @@
   .bottom-nav {
     display: none;
   }
+
+  .app-main.is-workbench {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .content.content-flush {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
 }
 
 .content {
@@ -87,6 +102,12 @@
   max-width: none;
   margin: 0 auto;
   padding: 8px 10px 12px;
+}
+
+@media (max-width: 640px) {
+  .content.content-flush {
+    padding: 0;
+  }
 }
 
 .content:focus {
@@ -354,21 +375,24 @@
 .header-status {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-left: auto;
+  gap: 6px;
+  margin-left: 4px;
   min-width: 0;
 }
 
 .status-inline {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
   background: var(--surface-2);
-  font-size: 11px;
-  font-weight: 600;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -400,13 +424,16 @@
 .conn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
+  gap: 5px;
+  padding: 2px 7px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--surface-2);
-  font-size: 11px;
-  font-weight: 600;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -453,8 +480,8 @@
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-left: 4px;
+  gap: 6px;
+  margin-left: auto;
 }
 
 /* Discovery search in the header (#92); the palette stays for commands. */
@@ -462,22 +489,24 @@
   display: none;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 1080px) {
   .header-discovery {
     display: flex;
-    flex: 0 1 280px;
-    min-width: 160px;
+    flex: 0 1 168px;
+    min-width: 120px;
   }
 
   .header-discovery input {
     width: 100%;
-    min-height: 30px;
-    padding: 0 10px;
-    border: 1px solid var(--border-input);
-    border-radius: var(--radius-control);
-    background: var(--surface-2);
+    height: 24px;
+    min-height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--oled, #07080a);
     color: var(--text);
-    font-size: 12px;
+    font-family: var(--mono);
+    font-size: 10.5px;
   }
 
   .header-discovery input::placeholder {
@@ -488,27 +517,30 @@
 .theme-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
   letter-spacing: 0.04em;
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color 0.12s ease,
+    color 0.12s ease,
+    background 0.12s ease;
 }
 
 .theme-toggle:hover {
   border-color: var(--accent-border);
   color: var(--accent-text);
-  box-shadow: var(--glow-accent);
+  background: var(--surface-hover);
 }
 
 @media (max-width: 520px) {
@@ -528,11 +560,11 @@
   gap: 4px;
   min-width: 0;
   max-width: 100%;
-  min-height: 34px;
-  padding: 3px 12px;
+  min-height: 28px;
+  padding: 2px 10px;
   overflow-x: auto;
   scrollbar-width: none;
-  background: var(--surface-2);
+  background: var(--oled, #090b0f);
   border-bottom: 1px solid var(--border);
 }
 

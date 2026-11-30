@@ -5,7 +5,7 @@ import type { StreamState, YouTubeBroadcast } from '@/src/api/types';
 
 type PlayerStatus = 'idle' | 'connecting' | 'playing' | 'error' | 'unsupported';
 
-const props = defineProps<{ state: StreamState | null }>();
+const props = defineProps<{ state: StreamState | null; embedded?: boolean }>();
 
 const video = ref<HTMLVideoElement | null>(null);
 type Mpegts = typeof import('mpegts.js').default;
@@ -183,8 +183,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="card live-preview-card" aria-labelledby="live-preview-title">
-    <div class="card-head">
+  <section
+    :class="embedded ? 'live-preview-embedded' : 'card live-preview-card'"
+    aria-labelledby="live-preview-title"
+  >
+    <h2 v-if="embedded" id="live-preview-title" class="sr-only">Live-Vorschau</h2>
+    <div v-else class="card-head">
       <div>
         <h2 id="live-preview-title" class="card-title">Live-Vorschau</h2>
         <p class="card-sub">Unabhängig vom YouTube-Sink.</p>
@@ -217,7 +221,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="live-preview-stage">
+    <div class="live-preview-stage" :class="{ 'is-embedded': embedded }">
       <video
         ref="video"
         class="live-preview-video"
@@ -232,23 +236,23 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="live-preview-actions">
+    <div class="live-preview-actions" :class="{ 'is-embedded': embedded }">
       <button
         type="button"
-        class="btn btn-primary btn-sm"
+        :class="embedded ? 'hw-mon-btn is-primary' : 'btn btn-primary btn-sm'"
         :disabled="!canPlay"
         @click="isRunning ? stop() : start()"
       >
         <span v-if="status === 'connecting'" class="spinner" aria-hidden="true"></span>
-        <svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+        <svg v-else viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
           <path v-if="!isRunning" d="m8 5 11 7-11 7V5Z" fill="currentColor" />
           <rect v-else x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
         </svg>
-        {{ isRunning ? 'Vorschau stoppen' : 'Vorschau starten' }}
+        {{ isRunning ? 'Stoppen' : embedded ? 'Monitor ein' : 'Vorschau starten' }}
       </button>
       <button
         type="button"
-        class="btn btn-ghost btn-sm"
+        :class="embedded ? 'hw-mon-btn' : 'btn btn-ghost btn-sm'"
         :disabled="!isRunning"
         :aria-label="muted ? 'Ton einschalten' : 'Ton ausschalten'"
         @click="toggleMute"
@@ -257,7 +261,7 @@ onBeforeUnmount(() => {
       </button>
       <button
         type="button"
-        class="btn btn-ghost btn-sm"
+        :class="embedded ? 'hw-mon-btn' : 'btn btn-ghost btn-sm'"
         :disabled="!isRunning"
         aria-label="Vollbild"
         @click="fullscreen"
@@ -266,14 +270,82 @@ onBeforeUnmount(() => {
       </button>
       <button
         type="button"
-        class="btn btn-ghost btn-sm"
+        :class="embedded ? 'hw-mon-btn' : 'btn btn-ghost btn-sm'"
         :disabled="!canPlay"
         aria-label="Vorschau neu laden"
         @click="start"
       >
-        Neu laden
+        Reload
       </button>
+      <a
+        v-if="embedded && chatUrl"
+        :href="chatUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hw-mon-btn"
+        aria-label="YouTube-Live-Chat öffnen"
+      >
+        YT Chat ↗
+      </a>
       <span v-if="error && isRunning" class="muted small">{{ error }}</span>
     </div>
   </section>
 </template>
+
+<style scoped>
+.live-preview-embedded {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.live-preview-stage.is-embedded {
+  border: 0;
+  border-radius: 0;
+  background: #020305;
+  aspect-ratio: auto;
+  flex: 1;
+  min-height: 0;
+}
+.live-preview-actions.is-embedded {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 0;
+  padding: 5px 8px;
+  border-top: 1px solid var(--border);
+  background: rgba(7, 8, 10, 0.85);
+}
+.hw-mon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: var(--surface-3);
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.hw-mon-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+  text-decoration: none;
+}
+.hw-mon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.hw-mon-btn.is-primary {
+  background: var(--accent);
+  border-color: var(--accent-hover);
+  color: var(--on-accent);
+}
+</style>

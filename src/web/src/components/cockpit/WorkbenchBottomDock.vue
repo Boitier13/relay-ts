@@ -177,6 +177,8 @@ function nudgeSeek(delta: number): void {
           :class="{
             'is-pgm': queue?.index === idx && queue?.playing,
             'is-pvw': queue?.index !== null && queue?.index !== undefined && idx === queue.index + 1,
+            'is-done': queue?.index !== null && queue?.index !== undefined && idx < queue.index,
+            'is-slate': entry.kind === 'screen',
           }"
           @click="runDockAction(() => api.queue.play(idx))"
         >
@@ -187,7 +189,9 @@ function nudgeSeek(delta: number): void {
                 ? 'PGM LÄUFT'
                 : queue?.index !== null && queue?.index !== undefined && idx === queue.index + 1
                   ? 'PVW NEXT'
-                  : entry.kind.toUpperCase()
+                  : entry.kind === 'screen'
+                    ? 'SLATE'
+                    : entry.kind.toUpperCase()
             }}
           </small>
           <strong>{{ entry.label }}</strong>
@@ -196,8 +200,26 @@ function nudgeSeek(delta: number): void {
           </div>
         </button>
       </div>
-      <div v-else class="wb-nle-empty mono">
-        Timeline leer — Quellen im Director oder Pool hinzufügen
+      <div v-else-if="store.streamers.length > 0" class="wb-nle-track">
+        <button
+          v-for="(streamer, idx) in store.streamers.slice(0, 6)"
+          :key="streamer.id"
+          type="button"
+          class="wb-nle-clip"
+          :class="{ 'is-pvw': streamer.status.online }"
+          :disabled="busy"
+          :title="`${streamer.name} direkt starten`"
+          @click="runDockAction(() => api.playback.enqueue(streamer.id, 'now'), `${streamer.name} gestartet.`)"
+        >
+          <small class="mono">{{ String(idx + 1).padStart(2, '0') }} · {{ streamer.status.online ? 'LIVE BEREIT' : 'STANDBY' }}</small>
+          <strong>{{ streamer.name }}</strong>
+        </button>
+      </div>
+      <div v-else class="wb-nle-track">
+        <div class="wb-nle-clip is-empty-slot">
+          <small class="mono">01 · BEREIT</small>
+          <strong>Timeline leer — Quelle via +Q einreihen</strong>
+        </div>
       </div>
     </div>
 
@@ -278,7 +300,7 @@ function nudgeSeek(delta: number): void {
 }
 
 .wb-oled-title {
-  color: #dbeafe;
+  color: var(--text-strong);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -367,6 +389,19 @@ function nudgeSeek(delta: number): void {
 .wb-nle-clip.is-pvw {
   border-color: var(--tally-green, #10b981);
   background: var(--tally-green-soft);
+}
+.wb-nle-clip.is-done {
+  opacity: 0.48;
+}
+.wb-nle-clip.is-slate {
+  border-color: var(--tally-amber, #f59e0b);
+  background: var(--tally-amber-soft);
+}
+.wb-nle-clip.is-empty-slot {
+  min-width: 240px;
+  max-width: none;
+  border-style: dashed;
+  opacity: 0.72;
 }
 .wb-nle-clip small {
   font-size: 9px;

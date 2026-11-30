@@ -22,6 +22,7 @@ const mainContent = ref<HTMLElement | null>(null);
 
 const isAuthLayout = computed(() => route.meta.layout === 'auth');
 const isDeckLayout = computed(() => route.meta.layout === 'deck');
+const isCockpitWorkbench = computed(() => route.path === '/');
 
 function focusMain(event: MouseEvent): void {
   event.preventDefault();
@@ -64,10 +65,10 @@ onBeforeUnmount(() => {
 
   <div v-else class="app-shell">
     <a class="skip-link" href="#main-content" @click="focusMain">Zum Inhalt springen</a>
-    <div :class="['app-main', `nav-${desktopNavSide}`]">
+    <div :class="['app-main', `nav-${desktopNavSide}`, { 'is-workbench': isCockpitWorkbench }]">
       <AppHeader />
       <SectionTabs />
-      <main id="main-content" ref="mainContent" class="content" tabindex="-1">
+      <main id="main-content" ref="mainContent" class="content" :class="{ 'content-flush': isCockpitWorkbench }" tabindex="-1">
         <RouterView v-slot="{ Component, route: viewRoute }">
           <Transition name="view" mode="out-in">
             <component :is="Component" :key="viewRoute.path" />
@@ -75,15 +76,6 @@ onBeforeUnmount(() => {
         </RouterView>
       </main>
       <WorkbenchBottomDock />
-      <footer class="app-footer">
-        <span v-if="store.status" class="app-footer-vitals">
-          Quelle: {{ store.status.source.connected ? `${store.status.source.bitrate_kbps ?? 0} kbps` : 'Offline' }}
-          · Relay: {{ (store.status.relay.buffer_seconds ?? 0).toFixed(1) }} s
-          · Sink: {{ store.status.sink.running ? `${store.status.sink.bitrate_kbps ?? 0} kbps` : 'Aus' }}
-        </span>
-        <span v-else>RELAY Studio</span>
-        <span v-if="store.status" class="mono">v{{ store.status.version }}</span>
-      </footer>
     </div>
     <AppBottomNav />
   </div>

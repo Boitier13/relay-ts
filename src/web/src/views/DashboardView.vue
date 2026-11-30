@@ -1,43 +1,31 @@
 <script setup lang="ts">
 /**
- * Cockpit dashboard (#88).
+ * F1 · DIRECTOR — Industrial Broadcast Workbench.
  *
- * Layout: one sticky status line, a regie action row, then three columns
- * (preview · queue · widgets) and the vitals strip. Everything the operator
- * needs during a show is reachable without changing pages.
+ * Full-bleed 3-pane split console matching the approved prototype:
+ *  - Left Pane (270px): Quellen & Zapper (Streamers TAKE / +Q + live Discovery hits)
+ *  - Center Pane (1fr): Dual PVW / PGM Monitor Bus, Quick-Bus & Soundboard-Pads, Regie-Queue Rack
+ *  - Right Pane (310px): Telemetry Pipeline (2x2 OLED), compact Earnings bar, Live Chat Monitor & Maint
  */
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { api, errorMessage } from '@/src/api/client';
 import type {
   ChatAnalyticsSnapshot,
+  DiscoveryHit,
   EarningsPeriod,
+  QueueViewEntry,
   Streamer,
   TitlePreview,
 } from '@/src/api/types';
-import CockpitActions from '@/src/components/CockpitActions.vue';
-import PlaybackTransport from '@/src/components/cockpit/PlaybackTransport.vue';
 import LivePreview from '@/src/components/LivePreview.vue';
-import ModuleVital from '@/src/components/ModuleVital.vue';
 import RegieQueue from '@/src/components/RegieQueue.vue';
-import StatusBadge from '@/src/components/StatusBadge.vue';
-import AppBadge from '@/src/components/ui/AppBadge.vue';
-import AppButton from '@/src/components/ui/AppButton.vue';
-
-const CockpitDiscoveryCard = defineAsyncComponent(
-  () => import('@/src/components/cockpit/CockpitDiscoveryCard.vue'),
-);
-const EarningsPanel = defineAsyncComponent(
-  () => import('@/src/components/EarningsPanel.vue'),
-);
+import { useActions } from '@/src/composables/useActions';
 import { useDiscoveryFeed } from '@/src/composables/useDiscoveryFeed';
 import { useDiscoveryPanel } from '@/src/composables/useDiscoveryPanel';
 import { useMediaQuery } from '@/src/composables/useMediaQuery';
 import { runOptimistic } from '@/src/composables/useOptimistic';
 import { useStore } from '@/src/composables/useStore';
-import { useTelemetry } from '@/src/composables/useTelemetry';
 import { useToast } from '@/src/composables/useToast';
-import { openStreamDeckWindow } from '@/src/utils/stream-deck';
 import {
   formatBitrate,
   formatFps,
@@ -47,7 +35,6 @@ import {
 } from '@/src/utils/format';
 import { sortStreamersByLive } from '@/src/utils/sort-streamers';
 
-const router = useRouter();
 const {
   store,
   refreshStatus,
@@ -57,16 +44,17 @@ const {
   refreshEarnings: syncEarnings,
   applyQueue,
 } = useStore();
-const { series } = useTelemetry();
+const { busyId, isEnabled, actions, runAction } = useActions();
 const { open: discoveryOpen, openDiscoveryPanel } = useDiscoveryPanel();
 const discoveryFeed = useDiscoveryFeed();
 const { pushToast } = useToast();
 
-const col3Tab = ref<'streamers' | 'discovery'>('streamers');
+const isMobile = useMediaQuery('(max-width: 720px)');
+const mobileTab = ref<'sources' | 'monitor' | 'queue' | 'telem'>('monitor');
 const streamerFilter = ref<'live' | 'all'>('live');
 const streamerSearch = ref('');
-const mobileTab = ref<'queue' | 'live' | 'discovery' | 'monitor' | 'stats'>('queue');
-const isMobile = useMediaQuery('(max-width: 720px)');
+const selectedPvwId = ref<string | null>(null);
+const queueOpen = ref(false);
 
 const busy = ref<string | null>(null);
 const refreshingEarnings = ref(false);
@@ -77,76 +65,16 @@ const status = computed(() => store.status);
 const state = computed(() => status.value?.state ?? null);
 const isPaused = computed(() => state.value === 'paused');
 const manualScreen = computed(() => status.value?.manual_screen ?? null);
+
 const activeStreamer = computed<Streamer | null>(() => {
   const id = status.value?.active_streamer_id;
   if (!id) return null;
-  return store.streamers.find((streamer) => streamer.id === id) ?? null;
-});
-const avatarInitials = computed(() => {
-  const name = status.value?.active_streamer_name ?? '';
-  const parts = name.replace(/^@/, '').split(/[\s._-]+/).filter(Boolean);
-  if (parts.length === 0) return '–';
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
-});
-
-const sourceTone = computed(() => {
-  if (state.value === 'error') return 'danger';
-  if (state.value === 'reconnecting' || !status.value?.source.connected) return 'warning';
-  if (status.value?.source.connected) return 'success';
-  return undefined;
-});
-const sinkTone = computed(() => {
-  if (state.value === 'error') return 'danger';
-  if (state.value === 'reconnecting') return 'warning';
-  if (
-    status.value?.sink.last_error ||
-    (status.value?.sink.dts_errors ?? 0) > 0 ||
-    status.value?.sink.silence_active
-  ) {
-    return 'warning';
-  }
-  if (state.value === 'live' && status.value?.sink.running) return 'success';
-  return undefined;
-});
-const watchdogTone = computed(() => (status.value?.watchdog.last_error ? 'danger' : undefined));
-
-const targetLabel = computed(() => {
-  if (status.value?.active_streamer_name) return status.value.active_streamer_name;
-  if (manualScreen.value === 'startup') return 'Startbildschirm';
-  if (manualScreen.value === 'pause') return 'Pausenscreen';
-  return 'Kein aktiver Stream';
-});
-
-const targetSub = computed(() => {
-  if (status.value?.active_playlist) {
-    return `Playlist „${status.value.active_playlist.name}“ · Kanal ${status.value.active_playlist.index + 1} von ${status.value.active_playlist.total}`;
-  }
-  if (status.value?.state === 'paused') {
-    if (manualScreen.value === 'startup') return 'Der Startbildschirm wird gesendet.';
-    return status.value.active_streamer_id
-      ? 'Der Stream ist pausiert. Der Pausenscreen wird gesendet.'
-      : 'Der Pausenscreen wird gesendet.';
-  }
-  if (status.value?.state === 'error') {
-    return status.value.watchdog.last_error ?? 'Ein Fehler ist aufgetreten.';
-  }
-  if (status.value) {
-    return status.value.source.online === false ? 'Quelle offline.' : 'TikTok → DelayBuffer → YouTube';
-  }
-  return 'Keine Statusdaten empfangen.';
-});
-
-const autoRefreshLabel = computed(() => {
-  const auto = status.value?.auto_refresh;
-  if (auto?.enabled && auto.next_refresh_in_seconds != null) {
-    return formatUptime(auto.next_refresh_in_seconds);
-  }
-  return '–';
+  return store.streamers.find((s) => s.id === id) ?? null;
 });
 
 const streamers = computed(() => sortStreamersByLive(store.streamers));
 const liveStreamersCount = computed(() => streamers.value.filter((s) => s.status.online === true).length);
+
 const filteredStreamers = computed(() => {
   const q = streamerSearch.value.trim().toLowerCase();
   const base =
@@ -158,10 +86,112 @@ const filteredStreamers = computed(() => {
     (s) => s.name.toLowerCase().includes(q) || s.tiktok.toLowerCase().includes(q),
   );
 });
-const soundboardPads = computed(() =>
-  (store.soundboard?.sounds ?? []).filter((s) => s.kind === 'sfx').slice(0, 4),
-);
+
+const discoveryLiveHits = computed<DiscoveryHit[]>(() => discoveryFeed.liveHits.value.slice(0, 6));
+
+const nextQueueEntry = computed<{ entry: QueueViewEntry; index: number } | null>(() => {
+  const q = store.queue;
+  if (!q || q.entries.length === 0) return null;
+  if (q.playing && q.index !== null) {
+    const nextIdx = q.index + 1;
+    const entry = q.entries[nextIdx];
+    return entry ? { entry, index: nextIdx } : null;
+  }
+  const first = q.entries[0];
+  return first ? { entry: first, index: 0 } : null;
+});
+
+const pvwTarget = computed<{
+  kind: 'queue' | 'streamer' | 'empty';
+  title: string;
+  sub: string;
+  tag: string;
+  queueIndex?: number;
+  streamer?: Streamer;
+}>(() => {
+  if (selectedPvwId.value) {
+    const picked = streamers.value.find((s) => s.id === selectedPvwId.value);
+    if (picked) {
+      return {
+        kind: 'streamer',
+        title: picked.name,
+        sub: `@${picked.tiktok.replace(/^@/, '')} · ${picked.status.online ? 'LIVE READY' : 'OFFLINE'}`,
+        tag: `STANDBY · PRIO ${picked.priority}`,
+        streamer: picked,
+      };
+    }
+  }
+  const nextQ = nextQueueEntry.value;
+  if (nextQ) {
+    return {
+      kind: 'queue',
+      title: nextQ.entry.label,
+      sub: `${nextQ.entry.kind.toUpperCase()} · Cue #${nextQ.index + 1}`,
+      tag: `QUEUE #${nextQ.index + 1}`,
+      queueIndex: nextQ.index,
+    };
+  }
+  const firstStandby = streamers.value.find((s) => s.status.online && !s.status.active);
+  if (firstStandby) {
+    return {
+      kind: 'streamer',
+      title: firstStandby.name,
+      sub: `@${firstStandby.tiktok.replace(/^@/, '')} · LIVE`,
+      tag: `STANDBY · PRIO ${firstStandby.priority}`,
+      streamer: firstStandby,
+    };
+  }
+  return {
+    kind: 'empty',
+    title: 'Keine Preview gewählt',
+    sub: 'Quelle links wählen oder Cue in Queue legen',
+    tag: 'STANDBY',
+  };
+});
+
+const pgmLabel = computed(() => {
+  if (status.value?.active_streamer_name) return status.value.active_streamer_name;
+  if (manualScreen.value === 'startup') return 'Startbildschirm';
+  if (manualScreen.value === 'pause') return 'Pausenscreen';
+  return 'Kein aktives Signal';
+});
+
+const pgmTallyMode = computed<'pgm' | 'hold' | 'idle'>(() => {
+  if (state.value === 'paused' || store.playback?.paused || store.playback?.held) return 'hold';
+  if (state.value === 'live' || state.value === 'reconnecting' || state.value === 'starting') return 'pgm';
+  return 'idle';
+});
+
+const switchActionEnabled = computed(() => {
+  const act = actions.value.find((a) => a.id === 'stream.switch');
+  return act ? isEnabled(act) : false;
+});
+
+const busStreamers = computed(() => streamers.value.slice(0, 2));
+const soundboardPads = computed(() => (store.soundboard?.sounds ?? []).slice(0, 3));
 const activeSoundboardIds = computed(() => new Set((store.soundboard?.playing ?? []).map((p) => p.id)));
+
+const EARNINGS_PERIODS: { value: EarningsPeriod; label: string }[] = [
+  { value: 'today', label: 'HEUTE' },
+  { value: '24h', label: '24H' },
+  { value: '7d', label: '7T' },
+  { value: '30d', label: '30T' },
+  { value: 'all', label: 'ALL' },
+];
+
+const currentEarningsPeriod = computed(() => (store.earnings?.period as EarningsPeriod) ?? 'today');
+const earningsAmountText = computed(() => {
+  const val = store.earnings?.net;
+  if (val == null || !Number.isFinite(val)) return '– €';
+  const sym = store.earnings?.currency === 'USD' ? '$' : '€';
+  return `${formatNumber(val, 2)} ${sym}`;
+});
+const earningsCoinsText = computed(() =>
+  store.earnings?.coins != null ? `${formatNumber(store.earnings.coins)} Coins` : '– Coins',
+);
+const earningsGiftsText = computed(() =>
+  store.earnings?.gifts != null ? `${formatNumber(store.earnings.gifts)} Gifts` : '– Gifts',
+);
 
 /* ---------------------------------------------------------------- preview */
 
@@ -193,7 +223,7 @@ async function refreshPreview(): Promise<void> {
       previewUrl.value = nextUrl;
     }
   } catch {
-    // Keep the current preview when the fetch fails.
+    /* keep existing preview */
   }
 }
 
@@ -211,9 +241,9 @@ function onVisibilityChange(): void {
   }
 }
 
-/* ------------------------------------------------------------ maintenance */
+/* ------------------------------------------------------------ chat & maint */
 
-const chatTest = reactive({ username: 'Testuser', text: '' });
+const chatTest = reactive({ username: 'Regie', text: '' });
 const sendingChat = ref(false);
 const titlePreview = ref<TitlePreview | null>(null);
 
@@ -221,10 +251,10 @@ async function sendChatTest(): Promise<void> {
   if (!chatTest.text.trim()) return;
   sendingChat.value = true;
   try {
-    await api.chat.test(chatTest.username.trim() || 'Testuser', chatTest.text.trim());
+    await api.chat.test(chatTest.username.trim() || 'Regie', chatTest.text.trim());
     chatTest.text = '';
     void refreshPreview();
-    pushToast('Testnachricht an das Overlay gesendet.', 'success');
+    pushToast('Regie-Nachricht ans Overlay gesendet.', 'success');
   } catch (error) {
     pushToast(errorMessage(error), 'error');
   } finally {
@@ -248,7 +278,7 @@ async function copyTitle(): Promise<void> {
   if (!titlePreview.value?.title) return;
   try {
     await navigator.clipboard.writeText(titlePreview.value.title);
-    pushToast('Titel kopiert.', 'success');
+    pushToast('YouTube-Titel kopiert.', 'success');
   } catch {
     pushToast('Kopieren nicht möglich.', 'error');
   }
@@ -294,6 +324,18 @@ async function reloadYaml(): Promise<void> {
   await run('reload', () => api.system.reload(), 'Konfiguration neu geladen.');
 }
 
+async function toggleManualScreen(kind: 'pause' | 'startup'): Promise<void> {
+  if (manualScreen.value === kind) {
+    await run(`screen:${kind}:stop`, () => api.screens.stop(), 'Screen beendet.');
+  } else {
+    await run(
+      `screen:${kind}:start`,
+      () => api.screens.show(kind),
+      kind === 'pause' ? 'Pausenscreen aktiv.' : 'Startbildschirm aktiv.',
+    );
+  }
+}
+
 async function refreshEarnings(): Promise<void> {
   refreshingEarnings.value = true;
   try {
@@ -312,7 +354,6 @@ async function changeEarningsPeriod(period: EarningsPeriod): Promise<void> {
   try {
     await api.earnings.setPeriod(period);
     await syncEarnings();
-    pushToast('Einnahmen-Zeitraum geändert.', 'success');
   } catch (error) {
     pushToast(errorMessage(error), 'error');
   } finally {
@@ -334,7 +375,7 @@ async function playStreamerNow(streamer: Streamer): Promise<void> {
         applyQueue(res.queue);
         return res;
       },
-      successMessage: `${streamer.name} wird über die Queue gestartet.`,
+      successMessage: `${streamer.name} wird gestartet.`,
     });
     await Promise.allSettled([refreshStreamers(), refreshPlayback()]);
   } finally {
@@ -342,37 +383,13 @@ async function playStreamerNow(streamer: Streamer): Promise<void> {
   }
 }
 
-async function stopStreamer(streamer: Streamer): Promise<void> {
-  busy.value = `stop:${streamer.id}`;
-  try {
-    await runOptimistic({
-      patch: {
-        state: 'stopping',
-        active_streamer_id: null,
-        active_streamer_name: null,
-      },
-      mutation: () => api.playback.stop(),
-      successMessage: `${streamer.name} wird gestoppt.`,
-    });
-    await Promise.allSettled([refreshStreamers(), refreshPlayback()]);
-  } finally {
-    busy.value = null;
-  }
-}
-
-/** Appends or slips a streamer into the regie queue (#94). */
 async function queueStreamer(streamer: Streamer, mode: 'next' | 'end' = 'end'): Promise<void> {
   busy.value = `queue:${streamer.id}`;
   try {
     const result = await api.playback.enqueue(streamer.id, mode);
     applyQueue(result.queue);
     await refreshPlayback();
-    pushToast(
-      mode === 'next'
-        ? `„${streamer.name}“ kommt als Nächstes in der Regie-Queue.`
-        : `„${streamer.name}“ steht jetzt in der Regie-Queue.`,
-      'success',
-    );
+    pushToast(`„${streamer.name}“ zur Regie-Queue hinzugefügt.`, 'success');
   } catch (error) {
     pushToast(errorMessage(error), 'error');
   } finally {
@@ -380,15 +397,30 @@ async function queueStreamer(streamer: Streamer, mode: 'next' | 'end' = 'end'): 
   }
 }
 
-async function playSelectedPlaylist(): Promise<void> {
-  const id = selectedPlaylist.value;
-  if (!id) return;
-  const playlist = store.playlists.find((entry) => entry.id === id);
-  await run(
-    'playlist',
-    () => api.playback.queueFromPlaylist(id, 'replace', true),
-    playlist ? `Playlist „${playlist.name}“ wird in der Queue abgespielt.` : 'Playlist wird abgespielt.',
-  );
+async function cutToPvw(): Promise<void> {
+  const target = pvwTarget.value;
+  if (target.kind === 'queue' && target.queueIndex !== undefined) {
+    await run('cut', () => api.queue.play(target.queueIndex!), `Cut zu „${target.title}“.`);
+    return;
+  }
+  if (target.kind === 'streamer' && target.streamer) {
+    await playStreamerNow(target.streamer);
+    selectedPvwId.value = null;
+    return;
+  }
+  await run('next', () => api.playback.next(), 'Nächster Cue.');
+}
+
+async function triggerSoundboardPad(id: string): Promise<void> {
+  try {
+    if (activeSoundboardIds.value.has(id)) {
+      await api.soundboard.stop('all');
+    } else {
+      await api.soundboard.play(id);
+    }
+  } catch (error) {
+    pushToast(errorMessage(error), 'error');
+  }
 }
 
 async function submitQuickStart(): Promise<void> {
@@ -411,11 +443,15 @@ async function submitQuickStart(): Promise<void> {
   }, `${displayName} wird gestartet.`);
 }
 
-function focusQueue(): void {
-  const el = document.querySelector<HTMLElement>('.cockpit-queue');
-  el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  el?.querySelector<HTMLElement>('.regie-add-details > summary')?.focus?.();
-  el?.querySelector<HTMLElement>('.regie-add button')?.focus();
+async function playSelectedPlaylist(): Promise<void> {
+  const id = selectedPlaylist.value;
+  if (!id) return;
+  const playlist = store.playlists.find((entry) => entry.id === id);
+  await run(
+    'playlist',
+    () => api.playback.queueFromPlaylist(id, 'replace', true),
+    playlist ? `Playlist „${playlist.name}“ wird abgespielt.` : 'Playlist wird abgespielt.',
+  );
 }
 
 watch(
@@ -430,6 +466,7 @@ watch(
 
 onMounted(() => {
   void Promise.allSettled([refreshStatus(), refreshStreamers(), refreshPlaylists()]);
+  discoveryFeed.start();
   document.addEventListener('visibilitychange', onVisibilityChange);
   if (!document.hidden) {
     void refreshPreview();
@@ -445,618 +482,1227 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="page page-dashboard cockpit cockpit-v2" :class="{ 'is-discovery-open': discoveryOpen }">
+  <div
+    class="page page-dashboard cockpit cockpit-v2 wb-director"
+    :class="{ 'is-discovery-open': discoveryOpen }"
+  >
     <h1 class="sr-only">Dashboard</h1>
-    <!-- Kompakte 1-Zeilen Command-Bar (Status + Transport + Aktionen) -->
-    <header class="cockpit-command-bar">
-      <div class="cockpit-status-compact">
-        <div class="cockpit-identity">
-          <span class="cockpit-avatar" aria-hidden="true">{{ avatarInitials }}</span>
-          <div class="cockpit-identity-text">
-            <div class="cockpit-name-row">
-              <strong>{{ targetLabel }}</strong>
-              <StatusBadge :state="state" />
-              <AppBadge v-if="status?.active_scene_name" tone="info" size="xs">
-                Szene: {{ status.active_scene_name }}
-              </AppBadge>
-            </div>
-            <p class="cockpit-sub">
-              <span class="mono">{{ formatUptime(status?.uptime_seconds) }}</span>
-              <template v-if="status?.chat.viewers != null"> · <span class="mono">{{ formatNumber(status.chat.viewers) }} Z.</span></template>
-              · <span class="mono">{{ formatBitrate(status?.sink.bitrate_kbps) }}</span>
-              <template v-if="autoRefreshLabel !== '–'"> · Refresh <span class="mono">{{ autoRefreshLabel }}</span></template>
-              <RouterLink v-if="state === 'error'" to="/logs" class="hero-log-link">Logs</RouterLink>
-            </p>
-          </div>
-        </div>
-        <div class="cockpit-top-tools">
-          <CockpitActions @queue-now="focusQueue" />
-          <AppButton to="/deck" variant="ghost" size="sm" title="Stream-Deck öffnen">Stream-Deck</AppButton>
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm"
-            title="Stream-Deck in neuem Fenster öffnen"
-            @click="openStreamDeckWindow(router)"
-          >
-            ↗
-          </button>
-        </div>
-      </div>
 
-      <PlaybackTransport />
-    </header>
-
-    <div v-if="status?.watchdog.last_error" class="alert alert-warn" role="status">
-      <strong>Watchdog:</strong> {{ status.watchdog.last_error }}
-      <RouterLink to="/logs" class="btn btn-ghost btn-sm">Logs</RouterLink>
+    <!-- Mobile Pane Switcher -->
+    <div class="wb-mob-tabs" role="tablist" aria-label="Director-Ansichten">
+      <button type="button" role="tab" :aria-selected="mobileTab === 'monitor'" :class="{ active: mobileTab === 'monitor' }" @click="mobileTab = 'monitor'">Monitor</button>
+      <button type="button" role="tab" :aria-selected="mobileTab === 'sources'" :class="{ active: mobileTab === 'sources' }" @click="mobileTab = 'sources'">Quellen ({{ liveStreamersCount }})</button>
+      <button type="button" role="tab" :aria-selected="mobileTab === 'queue'" :class="{ active: mobileTab === 'queue' }" @click="mobileTab = 'queue'">Queue ({{ store.queue?.entries.length ?? 0 }})</button>
+      <button type="button" role="tab" :aria-selected="mobileTab === 'telem'" :class="{ active: mobileTab === 'telem' }" @click="mobileTab = 'telem'">Telemetrie</button>
     </div>
 
-    <!-- Mobile Segment-Navigation (< 720px) -->
-    <nav class="cockpit-mob-tabs" aria-label="Cockpit-Bereiche">
-      <button type="button" :class="{ active: mobileTab === 'queue' }" @click="mobileTab = 'queue'">Queue</button>
-      <button type="button" :class="{ active: mobileTab === 'live' }" @click="mobileTab = 'live'">Live ({{ liveStreamersCount }})</button>
-      <button type="button" :class="{ active: mobileTab === 'discovery' }" @click="mobileTab = 'discovery'">Disc.</button>
-      <button type="button" :class="{ active: mobileTab === 'monitor' }" @click="mobileTab = 'monitor'">Monitor</button>
-      <button type="button" :class="{ active: mobileTab === 'stats' }" @click="mobileTab = 'stats'">Stats</button>
-    </nav>
-
-    <!-- 3-Zonen Director Workbench: Quellenbaum | Program-Stage & Queue | Inspector -->
-    <div class="cockpit-grid cockpit-grid-3col workbench-grid">
-      <!-- ZONE LINKS: Quellenbaum (Streamer & Discovery) -->
-      <section
-        v-if="!isMobile || mobileTab === 'live' || mobileTab === 'discovery'"
-        class="cockpit-col cockpit-col-sources mob-pane"
-        :class="{ 'is-mob-active': mobileTab === 'live' || mobileTab === 'discovery' }"
-        aria-label="Quellen und Discovery"
-      >
-        <div class="wb-pane-head mono">
-          <span>01 // QUELLEN &amp; DISCOVERY</span>
-          <span>{{ liveStreamersCount }} LIVE</span>
+    <!-- 3-Pane Industrial Broadcast Rack (.cockpit-grid preserved for E2E layout guard) -->
+    <div class="ws-f1 cockpit-grid">
+      <!-- ==================== LEFT PANE: QUELLEN & ZAPPER ==================== -->
+      <aside class="pane mob-pane" :class="{ 'is-mob-active': mobileTab === 'sources' }" aria-label="Quellen und Zapper">
+        <div class="pane-head">
+          <span>QUELLEN &amp; ZAPPER</span>
+          <span class="tally-pill mono" :class="{ 'is-live': liveStreamersCount > 0 }">
+            <span class="led" aria-hidden="true"></span>
+            {{ liveStreamersCount }} LIVE
+          </span>
         </div>
-        <section
-          class="card cockpit-streamers mob-subpane is-mob-active"
-          aria-labelledby="cockpit-streamer-title"
-        >
-          <div class="cockpit-col3-head">
-            <div class="cockpit-seg-switch" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                :aria-selected="col3Tab === 'streamers' && mobileTab !== 'discovery'"
-                :class="{ active: col3Tab === 'streamers' && mobileTab !== 'discovery' }"
-                @click="col3Tab = 'streamers'; if (mobileTab === 'discovery') mobileTab = 'live'"
-              >
-                Quellen ({{ liveStreamersCount }})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                :aria-selected="col3Tab === 'discovery' || mobileTab === 'discovery'"
-                :class="{ active: col3Tab === 'discovery' || mobileTab === 'discovery' }"
-                @click="col3Tab = 'discovery'"
-              >
-                Discovery ({{ discoveryFeed.totalLive.value }})
-              </button>
+
+        <div class="pane-scroll">
+          <!-- Konfigurierte Streamer -->
+          <section class="rack-section" aria-label="Konfigurierte Streamer">
+            <div class="rack-label">
+              <span>KONFIGURIERTE STREAMER</span>
+              <span>TAKE / +Q</span>
             </div>
 
-            <div v-if="col3Tab === 'streamers' && mobileTab !== 'discovery'" class="cockpit-filter-chips">
-              <button
-                type="button"
-                class="chip-btn"
-                :class="{ active: streamerFilter === 'live' }"
-                @click="streamerFilter = 'live'"
-              >
-                Live
-              </button>
-              <button
-                type="button"
-                class="chip-btn"
-                :class="{ active: streamerFilter === 'all' }"
-                @click="streamerFilter = 'all'"
-              >
-                Alle ({{ streamers.length }})
-              </button>
-            </div>
-            <button
-              v-else
-              type="button"
-              class="btn btn-ghost btn-xs"
-              @click="openDiscoveryPanel()"
-            >
-              Zapper (D) ↗
-            </button>
-          </div>
-
-          <!-- Streamer-Liste -->
-          <div v-if="col3Tab === 'streamers' && mobileTab !== 'discovery'" class="cockpit-streamer-pane">
-            <div class="cockpit-streamer-search">
+            <div class="wb-filter-bar">
+              <label class="sr-only" for="wb-source-filter">Quelle filtern</label>
               <input
+                id="wb-source-filter"
                 v-model="streamerSearch"
                 type="search"
+                class="hw-input mono"
                 placeholder="Quelle filtern…"
-                aria-label="Streamer filtern"
               />
-              <RouterLink to="/streamers" class="btn btn-ghost btn-xs">Verwalten</RouterLink>
-            </div>
-
-            <div v-if="store.streamers.length === 0" class="empty">
-              <p>Noch keine Streamer angelegt.</p>
-              <RouterLink to="/streamers" class="btn btn-primary btn-sm">Ersten Streamer anlegen</RouterLink>
-            </div>
-
-            <ul v-else class="streamer-list cockpit-streamer-scroll">
-              <li
-                v-for="streamer in filteredStreamers"
-                :key="streamer.id"
-                class="streamer-row"
-                :class="{ 'is-offline-row': streamer.status.online !== true && !streamer.status.active }"
+              <button
+                type="button"
+                class="hw-btn sm"
+                :class="{ 'is-active': streamerFilter === 'live' }"
+                @click="streamerFilter = streamerFilter === 'live' ? 'all' : 'live'"
               >
-                <span class="online-indicator" :class="streamer.status.online === true ? 'is-online' : streamer.status.online === false ? 'is-offline' : 'is-unknown'">
-                  <span class="dot" aria-hidden="true"></span>
-                </span>
-                <div class="streamer-identity">
-                  <strong>{{ streamer.name }}</strong>
-                  <span class="streamer-meta">@{{ streamer.tiktok.replace(/^@/, '') }}</span>
+                {{ streamerFilter === 'live' ? `LIVE (${liveStreamersCount})` : `ALLE (${streamers.length})` }}
+              </button>
+            </div>
+
+            <div class="wb-row-list">
+              <div
+                v-for="s in filteredStreamers"
+                :key="s.id"
+                class="hw-row"
+                :class="{
+                  'on-air': s.status.active,
+                  'is-pvw': !s.status.active && selectedPvwId === s.id,
+                  'is-offline': s.status.online !== true && !s.status.active,
+                }"
+              >
+                <button
+                  type="button"
+                  class="hw-row-select"
+                  :title="`${s.name} in PVW laden`"
+                  @click="selectedPvwId = s.id"
+                >
+                  <span
+                    class="dot"
+                    :class="s.status.active ? 'live' : s.status.online ? 'pvw' : 'off'"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="row-info">
+                    <span class="name">{{ s.name }}</span>
+                    <span class="sub mono">@{{ s.tiktok.replace(/^@/, '') }} · Prio {{ s.priority }}</span>
+                  </span>
+                </button>
+                <div class="row-actions">
+                  <span v-if="s.status.active" class="hw-pgm-pill mono">PGM</span>
+                  <template v-else>
+                    <button
+                      type="button"
+                      class="hw-btn sm pvw"
+                      :disabled="busy !== null || !s.enabled"
+                      @click="playStreamerNow(s)"
+                    >
+                      TAKE
+                    </button>
+                    <button
+                      type="button"
+                      class="hw-btn sm"
+                      :disabled="busy !== null"
+                      @click="queueStreamer(s, 'end')"
+                    >
+                      + Q
+                    </button>
+                  </template>
                 </div>
-                <span v-if="streamer.status.active" class="badge tone-danger">ON AIR</span>
-                <div class="streamer-actions">
+              </div>
+              <div v-if="filteredStreamers.length === 0" class="wb-empty-note mono">
+                Keine passenden Quellen.
+              </div>
+            </div>
+          </section>
+
+          <!-- Discovery Zapper (Live) -->
+          <section class="rack-section" aria-label="Discovery Zapper Live">
+            <div class="rack-label">
+              <span>DISCOVERY ZAPPER (LIVE)</span>
+              <button type="button" class="hw-link-btn mono" @click="openDiscoveryPanel()">
+                ALLE ({{ discoveryFeed.totalLive.value }}) →
+              </button>
+            </div>
+
+            <div v-if="discoveryLiveHits.length > 0" class="wb-row-list">
+              <div
+                v-for="hit in discoveryLiveHits"
+                :key="hit.handle"
+                class="hw-row"
+              >
+                <div class="hw-row-select">
+                  <span class="dot pvw" aria-hidden="true"></span>
+                  <div class="row-info">
+                    <span class="name">{{ hit.display_name || `@${hit.handle}` }}</span>
+                    <span class="sub mono">
+                      @{{ hit.handle }}
+                      <template v-if="hit.viewers != null"> · {{ formatNumber(hit.viewers) }} Z.</template>
+                    </span>
+                  </div>
+                </div>
+                <div class="row-actions">
                   <button
-                    v-if="streamer.status.active"
                     type="button"
-                    class="btn btn-ghost btn-xs"
-                    :disabled="busy !== null"
-                    @click="stopStreamer(streamer)"
+                    class="hw-btn sm"
+                    @click="openDiscoveryPanel({ query: hit.handle })"
                   >
-                    Stopp
+                    VORHÖREN
                   </button>
                   <button
-                    v-else
                     type="button"
-                    class="btn btn-primary btn-xs"
-                    :disabled="busy !== null || !streamer.enabled"
-                    title="Sofort über die Regie-Queue starten"
-                    @click="playStreamerNow(streamer)"
-                  >
-                    {{ status?.active_streamer_id ? 'TAKE' : '▶' }}
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-xs"
-                    :disabled="busy !== null"
-                    title="Als Nächstes in die Regie-Queue einreihen"
-                    @click="queueStreamer(streamer, 'next')"
-                  >
-                    + N
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-ghost btn-xs"
-                    :disabled="busy !== null"
-                    title="Ans Ende der Regie-Queue hängen"
-                    @click="queueStreamer(streamer, 'end')"
+                    class="hw-btn sm"
+                    @click="discoveryFeed.handleQueue(hit, 'end')"
                   >
                     + Q
                   </button>
                 </div>
-              </li>
-            </ul>
-
-            <button type="button" class="cockpit-disc-teaser" @click="col3Tab = 'discovery'">
-              <span><strong>Discovery:</strong> {{ discoveryFeed.totalLive.value }} live</span>
-              <span class="muted">Vorhören →</span>
-            </button>
-          </div>
-
-          <!-- Discovery-Ansicht mit Inline-Player -->
-          <CockpitDiscoveryCard v-else />
-        </section>
-      </section>
-
-      <!-- ZONE MITTE: Program-Monitor (Tally), Regie-Queue & Switcher-Deck -->
-      <section
-        v-if="!isMobile || mobileTab === 'queue' || mobileTab === 'monitor'"
-        class="cockpit-col cockpit-col-stage mob-pane"
-        :class="{ 'is-mob-active': mobileTab === 'queue' || mobileTab === 'monitor' }"
-        aria-label="Program-Monitor und Regie-Queue"
-      >
-        <div class="wb-pane-head mono">
-          <span>02 // PROGRAM MONITOR BUS</span>
-          <span>{{ state === 'live' ? 'PGM ON AIR' : state === 'paused' ? 'HOLD SLATE' : 'STANDBY' }}</span>
-        </div>
-        <div
-          v-if="!isMobile || mobileTab === 'monitor'"
-          class="program-tally-frame"
-          :class="{ 'is-on-air': state === 'live', 'is-ready': state === 'paused' }"
-        >
-          <LivePreview :state="state" />
-          <div class="cockpit-preview-note">
-            <span class="label">Program Out · Chat-Overlay</span>
-            <AppBadge :tone="status?.chat.canvas_active ? 'success' : 'neutral'" size="xs">
-              {{ status?.chat.canvas_active ? 'Canvas live' : 'Canvas inaktiv' }}
-            </AppBadge>
-            <span class="mono">{{ status?.chat.messages ?? 0 }} Nachr.</span>
-            <AppButton to="/overlays" variant="ghost" size="xs">Studio</AppButton>
-          </div>
-        </div>
-
-        <RegieQueue v-if="!isMobile || mobileTab === 'queue'" class="cockpit-queue" />
-
-        <section
-          v-if="(!isMobile || mobileTab === 'queue') && soundboardPads.length > 0"
-          class="card cockpit-soundboard cockpit-switcher-deck"
-          aria-label="Switcher-Deck & Soundboard"
-        >
-          <div class="card-head">
-            <span class="card-title">Switcher-Deck · Soundboard</span>
-            <div class="cockpit-sb-tools">
-              <RouterLink to="/soundboard" class="btn btn-ghost btn-xs">Öffnen</RouterLink>
-              <button type="button" class="btn btn-danger btn-xs" @click="api.soundboard.stop('all')">Stopp</button>
-            </div>
-          </div>
-          <div class="cockpit-sb-grid">
-            <button
-              v-for="pad in soundboardPads"
-              :key="pad.id"
-              type="button"
-              class="btn btn-ghost btn-sm cockpit-sb-pad"
-              :class="{ 'is-playing': activeSoundboardIds.has(pad.id) }"
-              @click="api.soundboard.play(pad.id)"
-            >
-              {{ pad.name }}
-            </button>
-          </div>
-        </section>
-      </section>
-
-      <!-- ZONE RECHTS: Inspector (Vitals, Einnahmen & Wartung) -->
-      <section
-        v-if="!isMobile || mobileTab === 'stats'"
-        class="cockpit-col cockpit-col-inspector mob-pane"
-        :class="{ 'is-mob-active': mobileTab === 'stats' }"
-        aria-label="Inspector, Vitals und Einnahmen"
-      >
-        <div class="wb-pane-head mono">
-          <span>03 // TELEMETRY, EARNINGS &amp; CHAT</span>
-          <span>{{ formatNumber(status?.watchdog.stall_count) }} STALLS</span>
-        </div>
-        <section class="cockpit-vitals-compact" aria-label="System-Vitals">
-          <ModuleVital
-            label="Quelle"
-            :value="formatBitrate(status?.source.bitrate_kbps)"
-            :sub="`${status?.source.connected ? 'Verbunden' : 'Offline'} · ${formatNumber(status?.source.reconnects)} Rec.`"
-            module="source"
-            :series="series('source_kbps')"
-            :tone="sourceTone"
-          />
-          <ModuleVital
-            label="Relay"
-            :value="formatSeconds(status?.relay.buffer_seconds)"
-            :sub="`Delay ${formatNumber(status?.relay.delay_seconds)}s · ${formatNumber(status?.relay.ingest_clients)} Ingest`"
-            module="relay"
-            :series="series('relay_buffer_s')"
-            :tone="status?.relay.catching_up ? 'warning' : undefined"
-          />
-          <ModuleVital
-            label="Sink"
-            :value="formatBitrate(status?.sink.bitrate_kbps)"
-            :sub="`${formatFps(status?.sink.fps)} · ${formatNumber(status?.sink.dropped_frames)} Drop`"
-            module="sink"
-            :series="series('sink_kbps')"
-            :tone="sinkTone"
-          />
-          <ModuleVital
-            label="Watchdog"
-            :value="formatNumber(status?.watchdog.stall_count)"
-            :sub="status?.watchdog.last_error ?? `Timeout ${formatNumber(status?.watchdog.stall_timeout)}s`"
-            module="watchdog"
-            :series="series('watchdog_stalls')"
-            :tone="watchdogTone"
-          />
-        </section>
-
-        <div class="cockpit-earnings-wrap">
-          <EarningsPanel
-            v-if="store.earnings"
-            :earnings="store.earnings"
-            :refreshing="refreshingEarnings"
-            @refresh="refreshEarnings"
-            @period="changeEarningsPeriod"
-          />
-        </div>
-
-        <details class="card cockpit-maintenance">
-          <summary class="cockpit-maintenance-summary">
-            <span class="card-title">Wartung &amp; Chat</span>
-            <span
-              class="badge badge-xs"
-              :class="status?.chat.api_configured ? 'tone-success' : 'tone-muted'"
-            >
-              {{ status?.chat.api_configured ? 'Chat-API OK' : 'Chat-API fehlt' }}
-            </span>
-          </summary>
-
-          <div class="cockpit-preview-stage">
-            <img :src="previewUrl" alt="Chat-Overlay-Vorschau" />
-          </div>
-
-          <form class="stack compact" @submit.prevent="sendChatTest">
-            <div class="field">
-              <label for="dash-chat-text">Testnachricht</label>
-              <div class="input-with-button">
-                <input
-                  id="dash-chat-text"
-                  v-model="chatTest.text"
-                  type="text"
-                  maxlength="300"
-                  placeholder="Nachricht ins Overlay senden …"
-                />
-                <button
-                  type="submit"
-                  class="btn btn-primary btn-sm"
-                  :disabled="sendingChat || !chatTest.text.trim()"
-                >
-                  <span v-if="sendingChat" class="spinner" aria-hidden="true"></span>
-                  Senden
-                </button>
               </div>
             </div>
-          </form>
+            <button
+              v-else
+              type="button"
+              class="hw-btn sm full-w"
+              @click="openDiscoveryPanel()"
+            >
+              Discovery-Zapper öffnen ({{ discoveryFeed.totalLive.value }} Live) →
+            </button>
+          </section>
+        </div>
+      </aside>
 
-          <div v-if="titlePreview" class="field">
-            <label for="dash-title">YouTube-Titel</label>
-            <div class="input-with-button">
-              <input id="dash-title" :value="titlePreview.title" type="text" readonly />
-              <button type="button" class="btn btn-ghost btn-sm" @click="copyTitle">Kopieren</button>
-            </div>
-          </div>
-
-          <div class="quick-actions">
+      <!-- ==================== CENTER PANE: DIRECTOR MONITOR BUS ==================== -->
+      <section class="pane dark mob-pane" :class="{ 'is-mob-active': mobileTab === 'monitor' || mobileTab === 'queue' }" aria-label="Director Monitor Bus">
+        <div class="pane-head">
+          <span>DIRECTOR MONITOR BUS · DUAL PVW / PGM</span>
+          <div class="wb-head-actions">
             <button
               type="button"
-              class="btn btn-ghost btn-sm"
+              class="hw-btn sm pvw"
+              :disabled="busy !== null || pvwTarget.kind === 'empty'"
+              @click="cutToPvw"
+            >
+              CUT → PVW
+            </button>
+            <button
+              type="button"
+              class="hw-btn sm amber"
+              :class="{ 'is-lit': manualScreen === 'pause' }"
+              :disabled="busy !== null"
+              @click="toggleManualScreen('pause')"
+            >
+              HOLD SLATE
+            </button>
+            <button
+              type="button"
+              class="hw-btn sm"
+              :disabled="!switchActionEnabled || busyId !== null"
+              @click="runAction('stream.switch')"
+            >
+              UMSCHALTEN
+            </button>
+            <button
+              type="button"
+              class="hw-btn sm"
               :disabled="busy !== null || !status?.sink.running"
               @click="restartSink"
             >
-              Sink neu starten
+              SINK NEU
             </button>
-            <button type="button" class="btn btn-ghost btn-sm" :disabled="busy !== null" @click="reloadYaml">
-              YAML neu laden
-            </button>
+            <RouterLink to="/deck" class="hw-btn sm">Stream-Deck</RouterLink>
+          </div>
+        </div>
+
+        <div class="pane-scroll wb-stage-scroll">
+          <!-- Dual PVW / PGM Monitor Pair -->
+          <div v-show="!isMobile || mobileTab === 'monitor'" class="dual-monitors">
+            <!-- PVW · NEXT UP -->
+            <section class="mon-box is-pvw" aria-label="Preview Monitor">
+              <div class="mon-head">
+                <span class="mon-tag pvw">PVW · NEXT UP</span>
+                <span class="mono">{{ pvwTarget.tag }}</span>
+              </div>
+              <div class="mon-pvw-body">
+                <span class="mon-pvw-title">{{ pvwTarget.title }}</span>
+                <span class="mon-pvw-sub mono">{{ pvwTarget.sub }}</span>
+                <div class="mon-pvw-btns">
+                  <button
+                    type="button"
+                    class="hw-btn sm pvw"
+                    :disabled="busy !== null || pvwTarget.kind === 'empty'"
+                    @click="cutToPvw"
+                  >
+                    ▶ TAKE ON AIR
+                  </button>
+                  <button
+                    v-if="pvwTarget.streamer"
+                    type="button"
+                    class="hw-btn sm"
+                    :disabled="busy !== null"
+                    @click="queueStreamer(pvwTarget.streamer, 'next')"
+                  >
+                    + NEXT
+                  </button>
+                </div>
+              </div>
+              <div class="mon-foot mono">
+                <span>{{ pvwTarget.kind === 'empty' ? 'NO CUE LOADED' : 'READY FOR TAKE' }}</span>
+                <span>PRIO AUTO</span>
+              </div>
+            </section>
+
+            <!-- PGM · ON AIR -->
+            <section class="mon-box" :class="`is-${pgmTallyMode}`" aria-label="Program Monitor">
+              <div class="mon-head">
+                <span class="mon-tag" :class="pgmTallyMode">
+                  {{ pgmTallyMode === 'pgm' ? 'PGM · ON AIR' : pgmTallyMode === 'hold' ? 'HOLD · SLATE' : 'IDLE · STANDBY' }}
+                </span>
+                <span class="mono">
+                  {{ status?.sink.running ? 'YOUTUBE RTMP' : 'SINK BEREIT' }}
+                  <template v-if="activeStreamer"> · {{ activeStreamer.quality }}</template>
+                </span>
+              </div>
+              <div class="mon-pgm-stage">
+                <LivePreview :state="state" :embedded="true" />
+              </div>
+              <div class="mon-foot mono">
+                <span>{{ pgmLabel }} · {{ formatUptime(status?.uptime_seconds) }}</span>
+                <span>{{ formatBitrate(status?.sink.bitrate_kbps) }} · {{ formatFps(status?.sink.fps) }}</span>
+              </div>
+            </section>
           </div>
 
-          <details class="cockpit-details">
-            <summary>Schnellstart &amp; Playlist</summary>
-            <form class="stack compact" @submit.prevent="submitQuickStart">
-              <div class="field">
-                <label for="quick-tiktok">TikTok-Handle <span class="req">*</span></label>
-                <input id="quick-tiktok" v-model="quick.tiktok" type="text" placeholder="@username" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label for="quick-key">YouTube-Stream-Key <span class="req">*</span></label>
-                <input id="quick-key" v-model="quick.youtube_key" type="password" placeholder="Stream-Key" autocomplete="new-password" />
-              </div>
-              <div class="field">
-                <label for="quick-name">Name <span class="muted">(optional)</span></label>
-                <input id="quick-name" v-model="quick.name" type="text" placeholder="Anzeigename" autocomplete="off" />
-              </div>
-              <button type="submit" class="btn btn-primary" :disabled="busy === 'quickstart'">
-                Jetzt starten
+          <!-- Quick-Bus & Soundboard-Pads -->
+          <section v-show="!isMobile || mobileTab === 'monitor'" class="bus-deck" aria-label="Quick-Bus und Soundboard">
+            <div class="rack-label">
+              <span>QUICK-BUS &amp; SOUNDBOARD-PADS</span>
+              <span>DIRECT TRIGGER</span>
+            </div>
+            <div class="bus-grid">
+              <button
+                v-for="(s, idx) in busStreamers"
+                :key="s.id"
+                type="button"
+                class="bus-key"
+                :class="{
+                  'active-pgm': s.status.active,
+                  'active-pvw': !s.status.active && s.status.online,
+                }"
+                :disabled="busy !== null"
+                @click="playStreamerNow(s)"
+              >
+                <span class="bus-k-idx mono">BUS 0{{ idx + 1 }} · {{ s.status.active ? 'PGM' : s.status.online ? 'LIVE' : 'OFF' }}</span>
+                <span class="bus-k-name">{{ s.name }}</span>
               </button>
-            </form>
-            <div v-if="store.playlists.length > 0" class="stack compact">
-              <div class="field">
-                <label for="quick-playlist">Playlist</label>
-                <select id="quick-playlist" v-model="selectedPlaylist">
-                  <option v-for="playlist in store.playlists" :key="playlist.id" :value="playlist.id">
-                    {{ playlist.name }} ({{ playlist.channels.length }})
-                  </option>
-                </select>
+
+              <button
+                type="button"
+                class="bus-key"
+                :class="{ 'active-amber': manualScreen === 'pause' }"
+                :disabled="busy !== null"
+                @click="toggleManualScreen('pause')"
+              >
+                <span class="bus-k-idx mono">SLATE 01</span>
+                <span class="bus-k-name">Pausenscreen</span>
+              </button>
+
+              <button
+                type="button"
+                class="bus-key"
+                :class="{ 'active-amber': manualScreen === 'startup' }"
+                :disabled="busy !== null"
+                @click="toggleManualScreen('startup')"
+              >
+                <span class="bus-k-idx mono">SLATE 02</span>
+                <span class="bus-k-name">Startbildschirm</span>
+              </button>
+
+              <RouterLink to="/studio/overlays" class="bus-key">
+                <span class="bus-k-idx mono">OVERLAY SZENE</span>
+                <span class="bus-k-name">{{ status?.active_scene_name || 'Studio öffnen →' }}</span>
+              </RouterLink>
+
+              <button
+                v-for="(pad, idx) in soundboardPads"
+                :key="pad.id"
+                type="button"
+                class="bus-key"
+                :class="{ 'active-pvw': activeSoundboardIds.has(pad.id) }"
+                @click="triggerSoundboardPad(pad.id)"
+              >
+                <span class="bus-k-idx mono">SFX 0{{ idx + 1 }} · {{ pad.kind.toUpperCase() }}</span>
+                <span class="bus-k-name">{{ pad.name }}</span>
+              </button>
+
+              <RouterLink v-if="soundboardPads.length === 0" to="/soundboard" class="bus-key">
+                <span class="bus-k-idx mono">SOUNDBOARD</span>
+                <span class="bus-k-name">Pads konfigurieren →</span>
+              </RouterLink>
+            </div>
+          </section>
+
+          <!-- Flush Regie-Queue Rack -->
+          <section
+            v-show="!isMobile || mobileTab === 'queue' || mobileTab === 'monitor'"
+            class="rack-section wb-queue-rack"
+            aria-label="Regie-Queue Verwaltung"
+          >
+            <div class="rack-label">
+              <span>REGIE-QUEUE ({{ store.queue?.entries.length ?? 0 }} EINTRÄGE)</span>
+              <div class="wb-queue-rack-tools">
+                <button
+                  v-if="soundboardPads.length > 0"
+                  type="button"
+                  class="hw-btn sm pgm"
+                  @click="api.soundboard.stop('all')"
+                >
+                  SFX STOPP
+                </button>
+                <button type="button" class="hw-btn sm" @click="queueOpen = !queueOpen">
+                  {{ queueOpen ? 'Zuklappen ▲' : 'Queue bearbeiten ▼' }}
+                </button>
               </div>
-              <button type="button" class="btn btn-secondary" :disabled="busy === 'playlist' || !selectedPlaylist" @click="playSelectedPlaylist">
-                Playlist abspielen
+            </div>
+            <div v-if="queueOpen || (isMobile && mobileTab === 'queue')" class="wb-queue-embed">
+              <RegieQueue />
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== RIGHT PANE: TELEMETRY & LIVE CHAT ==================== -->
+      <aside class="pane mob-pane" :class="{ 'is-mob-active': mobileTab === 'telem' }" aria-label="Telemetrie und Live Chat">
+        <div class="pane-head">
+          <span>TELEMETRY &amp; LIVE CHAT</span>
+          <span class="mono">{{ status?.watchdog.stall_count ?? 0 }} STALLS</span>
+        </div>
+
+        <div class="pane-scroll">
+          <!-- Signal Pipeline 2x2 OLED -->
+          <section class="rack-section" aria-label="Signal Pipeline">
+            <div class="rack-label">
+              <span>SIGNAL PIPELINE</span>
+              <span>CFR · 2S IDR</span>
+            </div>
+            <div class="telem-grid">
+              <div class="telem-cell">
+                <span class="t-k">Ingest Source</span>
+                <span class="t-v" :class="status?.source.connected ? 'good' : ''">
+                  {{ status?.source.connected ? formatBitrate(status.source.bitrate_kbps) : 'OFFLINE' }}
+                </span>
+                <span class="t-s mono">Rec: {{ status?.source.reconnects ?? 0 }} · yt-dlp</span>
+              </div>
+              <div class="telem-cell">
+                <span class="t-k">Delay Buffer</span>
+                <span class="t-v" :class="(status?.relay.buffer_seconds ?? 0) > 0 ? 'accent' : ''">
+                  {{ (status?.relay.buffer_seconds ?? 0).toFixed(1) }} s
+                </span>
+                <span class="t-s mono">
+                  {{ status?.relay.catching_up ? `Catchup ${status.relay.pacing_multiplier ?? 1.01}×` : `Ziel ${status?.relay.delay_seconds ?? 0}s` }}
+                </span>
+              </div>
+              <div class="telem-cell">
+                <span class="t-k">YouTube Sink</span>
+                <span class="t-v" :class="status?.sink.running ? 'good' : ''">
+                  {{ status?.sink.running ? formatBitrate(status.sink.bitrate_kbps) : 'AUS' }}
+                </span>
+                <span class="t-s mono">{{ formatFps(status?.sink.fps) }} · Speed {{ status?.sink.speed ?? '–' }}</span>
+              </div>
+              <div class="telem-cell">
+                <span class="t-k">Dropped / DTS</span>
+                <span
+                  class="t-v"
+                  :class="(status?.sink.dts_errors ?? 0) > 0 || (status?.watchdog.stall_count ?? 0) > 0 ? 'warn' : 'good'"
+                >
+                  {{ status?.sink.dropped_frames ?? 0 }} / {{ status?.sink.dts_errors ?? 0 }}
+                </span>
+                <span class="t-s mono">
+                  {{ status?.sink.silence_active ? 'STILLE WARN' : 'Signal OK' }}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Compact Einnahmen Bar -->
+          <section class="rack-section" aria-label="Einnahmen Kurzansicht">
+            <div class="rack-label">
+              <span>EINNAHMEN</span>
+              <button
+                type="button"
+                class="hw-link-btn mono"
+                :disabled="refreshingEarnings"
+                @click="refreshEarnings"
+              >
+                {{ refreshingEarnings ? 'LÄDT…' : '↻ SYNC' }}
               </button>
             </div>
-          </details>
-        </details>
-      </section>
-    </div>
+            <div class="wb-period-row">
+              <button
+                v-for="p in EARNINGS_PERIODS"
+                :key="p.value"
+                type="button"
+                class="hw-btn xs"
+                :class="{ 'is-active': currentEarningsPeriod === p.value }"
+                :disabled="refreshingEarnings"
+                @click="changeEarningsPeriod(p.value)"
+              >
+                {{ p.label }}
+              </button>
+            </div>
+            <div class="oled wb-earnings-oled">
+              <span class="wb-earn-val mono">{{ earningsAmountText }}</span>
+              <span class="wb-earn-sub mono">{{ earningsCoinsText }} · {{ earningsGiftsText }}</span>
+            </div>
+          </section>
 
-    <!-- Mobile Sticky Mini-Transport -->
-    <div class="cockpit-mob-transport" aria-label="Schnellsteuerung">
-      <div class="cockpit-mob-transport-info">
-        <strong>{{ targetLabel }}</strong>
-        <span class="muted">{{ status?.active_streamer_name ? 'Live' : 'Bereit' }}</span>
-      </div>
-      <div class="cockpit-mob-transport-btns">
-        <button type="button" class="btn btn-ghost btn-sm" @click="api.playback.previous()">⏮</button>
-        <button type="button" class="btn btn-primary btn-sm" @click="isPaused ? api.playback.resume() : api.playback.pause()">
-          {{ isPaused ? '▶' : '⏸' }}
-        </button>
-        <button type="button" class="btn btn-ghost btn-sm" @click="api.playback.next()">⏭</button>
-        <button type="button" class="btn btn-danger btn-sm" @click="api.playback.stop()">⏹</button>
-      </div>
+          <!-- Live Chat Monitor & Wartung -->
+          <section class="rack-section" aria-label="Live Chat Monitor und Wartung">
+            <div class="rack-label">
+              <span>LIVE CHAT MONITOR</span>
+              <span>{{ status?.chat.enabled ? 'CANVAS ON' : 'AUS' }}</span>
+            </div>
+
+            <div class="oled wb-chat-status mono">
+              <span>{{ status?.chat.viewers != null ? `${formatNumber(status.chat.viewers)} Zuschauer` : '0 Zuschauer' }}</span>
+              <span>{{ chatAnalytics?.total_messages ?? status?.chat.messages ?? 0 }} Nachr.</span>
+            </div>
+
+            <div class="wb-overlay-thumb">
+              <img :src="previewUrl" alt="Chat-Overlay-Vorschau" />
+            </div>
+
+            <form class="wb-chat-send" @submit.prevent="sendChatTest">
+              <label class="sr-only" for="dash-chat-text">Testnachricht ins Overlay</label>
+              <input
+                id="dash-chat-text"
+                v-model="chatTest.text"
+                type="text"
+                class="hw-input mono"
+                maxlength="300"
+                placeholder="Regie-Nachricht ins Overlay…"
+              />
+              <button
+                type="submit"
+                class="hw-btn sm primary"
+                :disabled="sendingChat || !chatTest.text.trim()"
+              >
+                SEND
+              </button>
+            </form>
+
+            <div v-if="titlePreview" class="wb-title-row">
+              <input
+                aria-label="YouTube-Titel"
+                class="hw-input mono"
+                :value="titlePreview.title"
+                type="text"
+                readonly
+              />
+              <button type="button" class="hw-btn sm" @click="copyTitle">COPY</button>
+            </div>
+
+            <div class="wb-maint-row">
+              <button type="button" class="hw-btn sm" :disabled="busy !== null" @click="reloadYaml">
+                YAML RELOAD
+              </button>
+              <RouterLink to="/settings" class="hw-btn sm">SYSTEM →</RouterLink>
+            </div>
+
+            <details class="wb-quick-acc">
+              <summary class="mono">Schnellstart &amp; Playlist</summary>
+              <form class="wb-quick-form" @submit.prevent="submitQuickStart">
+                <input v-model="quick.tiktok" type="text" class="hw-input mono" placeholder="@username" autocomplete="off" aria-label="TikTok Handle" />
+                <input v-model="quick.youtube_key" type="password" class="hw-input mono" placeholder="YouTube Stream-Key" autocomplete="new-password" aria-label="YouTube Stream-Key" />
+                <button type="submit" class="hw-btn sm primary" :disabled="busy === 'quickstart'">Jetzt starten</button>
+              </form>
+              <div v-if="store.playlists.length > 0" class="wb-quick-pl">
+                <select v-model="selectedPlaylist" class="hw-input mono" aria-label="Playlist auswählen">
+                  <option v-for="pl in store.playlists" :key="pl.id" :value="pl.id">
+                    {{ pl.name }} ({{ pl.channels.length }})
+                  </option>
+                </select>
+                <button type="button" class="hw-btn sm" :disabled="busy === 'playlist' || !selectedPlaylist" @click="playSelectedPlaylist">
+                  Play PL
+                </button>
+              </div>
+            </details>
+          </section>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
 
 <style scoped>
-.cockpit-v2 { display: flex; flex-direction: column; gap: 8px; }
-.cockpit-command-bar {
+.wb-director {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.ws-f1 {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr) 310px;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.pane {
+  background: var(--surface-1);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.pane.dark {
+  background: var(--bg);
+}
+
+.pane-head {
+  min-height: 30px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.pane-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.wb-stage-scroll {
+  padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card, 3px);
-  background: var(--surface-1);
 }
-.cockpit-status-compact {
-  display: flex;
+
+.tally-pill {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-3);
+  color: var(--text-muted);
 }
-.cockpit-top-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.workbench-grid {
-  display: grid;
-  grid-template-columns: minmax(240px, 26%) minmax(0, 1fr) minmax(260px, 27%);
-  gap: 1px;
-  background: var(--border);
-  border: 1px solid var(--border);
-  align-items: stretch;
+.tally-pill .led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-dim);
 }
-.wb-pane-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 5px 8px;
-  background: var(--surface-2);
+.tally-pill.is-live {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--success);
+}
+.tally-pill.is-live .led {
+  background: var(--success);
+}
+
+.rack-section {
   border-bottom: 1px solid var(--border);
+  padding: 8px 10px;
+}
+.rack-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-family: var(--mono);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--text-dim);
 }
-.cockpit-col {
+
+.wb-filter-bar {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  background: var(--surface-1);
-  min-height: 0;
-  container-type: inline-size;
+  gap: 4px;
+  margin-bottom: 6px;
 }
-.cockpit-col-stage {
-  background: var(--bg);
-}
-.program-tally-frame {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px;
-  border-radius: var(--radius-card);
-  border: 2px solid var(--border-strong);
+
+.hw-input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 7px;
   background: var(--oled, #07080a);
-  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  color: var(--text);
+  font-size: 11px;
 }
-.program-tally-frame.is-on-air {
-  border-color: var(--tally-red, #ef4444);
+.hw-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.wb-row-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hw-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  transition: border-color 0.1s ease, background 0.1s ease;
+}
+.hw-row:hover {
+  border-color: var(--border-strong);
+}
+.hw-row.on-air {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+.hw-row.is-pvw {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+.hw-row.is-offline {
+  opacity: 0.62;
+}
+
+.hw-row-select {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot.live { background: var(--danger); }
+.dot.pvw { background: var(--success); }
+.dot.off { background: var(--text-dim); }
+
+.row-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.row-info .name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row-info .sub {
+  font-size: 10px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-actions {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hw-pgm-pill {
+  padding: 2px 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  border-radius: 2px;
+  background: var(--danger);
+  color: #fff;
+}
+
+.pane-head,
+.hw-btn,
+.bus-key {
+  scroll-margin-top: 96px;
+}
+
+/* Hardware Buttons */
+.hw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 8px;
+  height: 28px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  border-top-color: var(--border-top);
+  border-radius: 2px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.hw-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+  text-decoration: none;
+}
+.hw-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.hw-btn.sm {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 10px;
+}
+.hw-btn.xs {
+  height: 20px;
+  padding: 0 6px;
+  font-size: 9.5px;
+}
+.hw-btn.full-w {
+  width: 100%;
+}
+.hw-btn.pvw {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--success);
+}
+.hw-btn.pvw:hover:not(:disabled) {
+  background: var(--success);
+  color: #022116;
+}
+.hw-btn.pgm {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.hw-btn.amber {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.hw-btn.amber.is-lit {
+  background: var(--warning);
+  color: #1a1000;
+}
+.hw-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent-hover);
+  color: var(--on-accent);
+}
+.hw-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+
+.hw-link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.wb-head-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Dual Monitors */
+.dual-monitors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mon-box {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-height: 195px;
+  background: var(--oled, #050608);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+.mon-box.is-pvw {
+  border: 2px solid var(--success);
+}
+.mon-box.is-pgm {
+  border: 2px solid var(--danger);
   box-shadow: var(--glow-danger);
 }
-.program-tally-frame.is-ready {
-  border-color: var(--tally-green, #10b981);
-  box-shadow: var(--glow-success);
+.mon-box.is-hold {
+  border: 2px solid var(--warning);
+  box-shadow: var(--glow-warning);
 }
-.cockpit-vitals-compact { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-@container (max-width: 220px) {
-  .cockpit-vitals-compact { grid-template-columns: 1fr; }
-}
-.cockpit-queue { flex: 1; min-height: 280px; max-height: calc(100vh - 280px); }
-.cockpit-soundboard .card-head { display: flex; justify-content: space-between; align-items: center; }
-.cockpit-sb-tools { display: flex; gap: 4px; }
-.cockpit-sb-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-.cockpit-sb-pad { justify-content: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cockpit-sb-pad.is-playing { border-color: var(--accent, #22d3ee); background: rgba(34, 211, 238, 0.14); }
-.cockpit-streamers { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 320px; max-height: calc(100vh - 360px); }
-.cockpit-col3-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
-.cockpit-seg-switch { display: flex; background: var(--surface-1, rgba(0,0,0,0.25)); padding: 2px; border-radius: 8px; border: 1px solid var(--border); }
-.cockpit-seg-switch button { border: 0; background: transparent; color: var(--text-muted); font-size: 12px; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
-.cockpit-seg-switch button.active { background: var(--accent, #22d3ee); color: #061018; font-weight: 600; }
-.cockpit-filter-chips { display: flex; gap: 4px; }
-.chip-btn { border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-size: 11px; padding: 2px 8px; border-radius: 999px; cursor: pointer; }
-.chip-btn.active { background: var(--surface-3); color: var(--text-strong); border-color: var(--accent, #22d3ee); }
-.cockpit-streamer-pane { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
-.cockpit-streamer-search { display: flex; gap: 6px; align-items: center; }
-.cockpit-streamer-search input { flex: 1; min-width: 0; }
-.cockpit-streamer-scroll { flex: 1; overflow-y: auto; min-height: 0; padding-right: 2px; }
-.is-offline-row { opacity: 0.6; }
-.cockpit-disc-teaser {
+
+.mon-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  width: 100%;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: 4px 8px;
+  background: rgba(7, 8, 10, 0.78);
+  border-bottom: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--text-muted);
+  z-index: 2;
+}
+.mon-tag {
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.mon-tag.pvw { background: var(--success); color: #022116; }
+.mon-tag.pgm { background: var(--danger); color: #fff; }
+.mon-tag.hold { background: var(--warning); color: #1a1000; }
+.mon-tag.idle { background: var(--surface-3); color: var(--text-muted); }
+
+.mon-pvw-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 40%, rgba(16, 185, 129, 0.1), transparent 70%);
+}
+.mon-pvw-title {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+.mon-pvw-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.mon-pvw-btns {
+  display: flex;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.mon-pgm-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.mon-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 8px;
+  background: rgba(7, 8, 10, 0.85);
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* Bus Deck */
+.bus-deck {
   border: 1px solid var(--border);
-  background: var(--surface-2, rgba(255,255,255,0.03));
-  color: inherit;
-  font-size: 12px;
+  background: var(--surface-1);
+  border-radius: 2px;
+  padding: 8px 10px;
+}
+.bus-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.bus-key {
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
   cursor: pointer;
+  color: inherit;
+  min-width: 0;
 }
-.cockpit-disc-teaser:hover { border-color: var(--accent, #22d3ee); }
+.bus-key:hover:not(:disabled) {
+  background: var(--surface-hover);
+  text-decoration: none;
+}
+.bus-key.active-pgm {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.bus-key.active-pvw {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+.bus-key.active-amber {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+}
+.bus-k-idx {
+  font-size: 9px;
+  color: var(--text-dim);
+}
+.bus-k-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-.cockpit-mob-tabs, .cockpit-mob-transport { display: none; }
+/* Queue Rack Embed */
+.wb-queue-rack {
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  border-radius: 2px;
+}
+.wb-queue-rack-tools {
+  display: flex;
+  gap: 4px;
+}
+.wb-queue-embed {
+  margin-top: 8px;
+}
+.wb-queue-embed :deep(.card) {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
 
-@media (max-width: 1024px) {
-  .workbench-grid { grid-template-columns: minmax(220px, 36%) minmax(0, 1fr); }
-  .cockpit-col-inspector {
-    grid-column: 1 / -1;
-    display: grid;
+/* Right Pane Telemetry & Chat */
+.telem-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.telem-cell {
+  background: var(--oled, #07080a);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.t-k {
+  font-family: var(--mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+.t-v {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+.t-v.good { color: var(--success); }
+.t-v.warn { color: var(--warning); }
+.t-v.accent { color: var(--accent-text); }
+.t-s {
+  font-size: 9.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oled {
+  background: var(--oled, #07080a);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 6px 8px;
+}
+
+.wb-period-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  margin-bottom: 5px;
+}
+
+.wb-earnings-oled {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.wb-earn-val {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--success);
+}
+.wb-earn-sub {
+  font-size: 10px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.wb-chat-status {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--accent-text);
+  margin-bottom: 5px;
+}
+
+.wb-overlay-thumb {
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: #000;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 6px;
+}
+.wb-overlay-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.wb-chat-send,
+.wb-title-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+
+.wb-maint-row {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.wb-quick-acc summary {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px 0;
+}
+.wb-quick-form,
+.wb-quick-pl {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.wb-empty-note {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  padding: 8px 4px;
+}
+
+.wb-mob-tabs {
+  display: none;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1220px) {
+  .ws-f1 {
+    grid-template-columns: 235px minmax(0, 1fr) 265px;
+  }
+  .bus-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
   }
 }
 
-@media (max-width: 640px) {
-  .cockpit-mob-tabs {
+@media (max-width: 960px) {
+  .wb-director {
+    height: auto;
+  }
+  .ws-f1 {
+    grid-template-columns: 240px minmax(0, 1fr);
+    overflow: visible;
+  }
+  .ws-f1 > aside:last-child {
+    grid-column: 1 / -1;
+  }
+  .dual-monitors {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .wb-mob-tabs {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 3px;
-    background: var(--glass-bg-strong);
-    backdrop-filter: blur(var(--glass-blur));
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    border: 1px solid var(--glass-border);
-    border-radius: 11px;
     padding: 4px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
   }
-  .cockpit-mob-tabs button {
-    border: 0;
-    background: transparent;
+  .wb-mob-tabs button {
+    min-height: 36px;
+    border: 1px solid var(--border);
+    background: var(--surface-3);
     color: var(--text-muted);
-    font-size: 11px;
-    font-weight: 600;
-    min-height: 34px;
-    padding: 6px 2px;
-    border-radius: 8px;
-    cursor: pointer;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .cockpit-mob-tabs button.active {
-    background: var(--accent, #3b82f6);
-    color: var(--on-accent, #ffffff);
+    font-family: var(--mono);
+    font-size: 10.5px;
     font-weight: 700;
-    box-shadow: var(--glow-accent);
+    border-radius: 2px;
+    cursor: pointer;
   }
-  .workbench-grid { grid-template-columns: 1fr; }
-  .cockpit-col-inspector { display: flex; flex-direction: column; }
-  .wb-pane-head { display: none; }
-  .mob-pane { display: none; }
-  .mob-pane.is-mob-active { display: flex; }
-  .mob-subpane { display: none; }
-  .mob-subpane.is-mob-active { display: flex; }
-  .cockpit-queue, .cockpit-streamers { max-height: none; }
-  .cockpit-mob-transport {
-    position: sticky;
-    bottom: calc(64px + env(safe-area-inset-bottom));
-    z-index: 25;
+  .wb-mob-tabs button.active {
+    background: var(--accent);
+    border-color: var(--accent-hover);
+    color: var(--on-accent);
+  }
+  .ws-f1 {
+    grid-template-columns: 1fr;
+  }
+  .mob-pane {
+    display: none;
+  }
+  .mob-pane.is-mob-active {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 12px;
-    border: 1px solid var(--glass-border);
-    border-top-color: var(--border-top);
-    border-radius: 12px;
-    background: var(--glass-bg-strong);
-    backdrop-filter: blur(var(--glass-blur));
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    box-shadow: var(--elev-2);
   }
-  .cockpit-mob-transport-info { min-width: 0; display: flex; flex-direction: column; font-size: 12px; }
-  .cockpit-mob-transport-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cockpit-mob-transport-btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .hw-btn,
+  .hw-btn.sm {
+    min-height: 36px;
+  }
+  .wb-head-actions .hw-btn {
+    min-height: 36px;
+  }
+  .pane-head {
+    padding: 6px 8px;
+  }
 }
 </style>
