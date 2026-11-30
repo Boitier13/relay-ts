@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
   background: var(--oled, #07080a);
   border: 1px solid var(--border);
   padding: 0 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-control);
   color: var(--accent-text);
 }
 
@@ -401,12 +401,12 @@ onBeforeUnmount(() => {
 
 .mobile-more-btn {
   padding: 0.35rem 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 
 .mobile-more-btn.is-active {
-  background: var(--bg-surface-elevated, rgba(255, 255, 255, 0.12));
-  color: var(--color-accent, #38bdf8);
+  background: var(--surface-3);
+  color: var(--accent);
 }
 
 .mobile-header-dropdown {
@@ -414,10 +414,10 @@ onBeforeUnmount(() => {
   top: calc(100% + 8px);
   right: 0;
   width: 250px;
-  background: var(--bg-card, #161616);
-  border: 1px solid var(--border-color, #333);
-  border-radius: 6px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-3);
   padding: 0.4rem 0;
   z-index: 100;
   display: flex;
@@ -431,7 +431,7 @@ onBeforeUnmount(() => {
   padding: 0.65rem 0.9rem;
   background: transparent;
   border: none;
-  color: var(--text-primary, #f0f0f0);
+  color: var(--text);
   text-align: left;
   width: 100%;
   cursor: pointer;
@@ -440,7 +440,7 @@ onBeforeUnmount(() => {
 
 .mobile-menu-item:hover,
 .mobile-menu-item:focus-visible {
-  background: rgba(56, 189, 248, 0.08);
+  background: var(--accent-soft);
   outline: none;
 }
 
@@ -465,29 +465,29 @@ onBeforeUnmount(() => {
 
 .menu-item-sub {
   font-size: 0.72rem;
-  color: var(--text-muted, #888);
+  color: var(--text-muted, #a4adbc);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .menu-item-arrow {
-  color: var(--text-muted, #666);
+  color: var(--text-muted, #a4adbc);
   font-size: 1.1rem;
 }
 
 .menu-divider {
   height: 1px;
-  background: var(--border-color, #282828);
+  background: var(--border);
   margin: 0.3rem 0;
 }
 
 .item-danger {
-  color: var(--color-danger, #ef4444);
+  color: var(--danger);
 }
 
 .item-danger:hover {
-  background: rgba(239, 68, 68, 0.1);
+  background: var(--danger-soft);
 }
 
 .menu-fade-enter-active,

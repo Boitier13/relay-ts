@@ -362,13 +362,13 @@ onMounted(() => {
 .keys-table td {
   padding: 0.6rem 0.75rem;
   text-align: left;
-  border-bottom: 1px solid var(--border-color, #2b2b2b);
+  border-bottom: 1px solid var(--border);
 }
 
 .keys-table th {
   font-size: 0.75rem;
   text-transform: uppercase;
-  color: var(--text-muted, #888);
+  color: var(--text-muted, #a4adbc);
 }
 
 .key-name-cell {
@@ -395,8 +395,8 @@ onMounted(() => {
 }
 
 .scopes-field {
-  border: 1px solid var(--border-color, #333);
-  border-radius: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
   padding: 0.75rem;
 }
 
@@ -415,12 +415,12 @@ onMounted(() => {
   gap: 0.6rem;
   cursor: pointer;
   padding: 0.35rem 0.5rem;
-  border-radius: 4px;
-  background: var(--bg-surface, #1e1e1e);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
 }
 
 .scope-option:hover {
-  background: var(--bg-hover, #252525);
+  background: var(--surface-hover);
 }
 
 .scope-text {
@@ -443,11 +443,11 @@ onMounted(() => {
 .secret-input {
   flex: 1;
   padding: 0.5rem;
-  background: var(--bg-base, #121212);
-  border: 1px solid var(--border-color, #333);
-  color: var(--color-success, #22c55e);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  color: var(--success);
   font-weight: 600;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 
 .modal-actions {

@@ -237,7 +237,7 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--glass-blur);
   z-index: 9999;
   display: flex;
   align-items: flex-start;
@@ -246,12 +246,12 @@ onBeforeUnmount(() => {
 }
 
 .omni-dialog {
-  background: var(--bg-card, #141414);
-  border: 1px solid var(--border-color, #333);
-  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   width: 100%;
   max-width: 640px;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: var(--elev-3);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -263,12 +263,12 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.65rem;
   padding: 0.85rem 1.1rem;
-  border-bottom: 1px solid var(--border-color, #282828);
-  background: var(--bg-surface, #1c1c1c);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
 }
 
 .omni-search-icon {
-  color: var(--color-accent, #38bdf8);
+  color: var(--accent);
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -280,33 +280,33 @@ onBeforeUnmount(() => {
   border: none;
   outline: none;
   font-size: 1.05rem;
-  color: var(--text-primary, #fff);
+  color: var(--text);
   padding: 0;
   box-shadow: none;
 }
 
 .omni-input::placeholder {
-  color: var(--text-muted, #777);
+  color: var(--text-muted, #a4adbc);
   font-size: 0.95rem;
 }
 
 .omni-clear-btn {
   background: transparent;
   border: none;
-  color: var(--text-muted, #888);
+  color: var(--text-muted, #a4adbc);
   font-size: 0.85rem;
   cursor: pointer;
   padding: 0.2rem 0.4rem;
 }
 
 .omni-kbd {
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono);
   font-size: 0.7rem;
   padding: 0.15rem 0.45rem;
-  border-radius: 3px;
-  border: 1px solid var(--border-color, #444);
-  background: var(--bg-surface-elevated, #2a2a2a);
-  color: var(--text-muted, #aaa);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--surface-3);
+  color: var(--text-muted, #a4adbc);
 }
 
 .omni-results {
@@ -328,8 +328,8 @@ onBeforeUnmount(() => {
 
 .omni-item:hover,
 .omni-item.is-active {
-  background: rgba(56, 189, 248, 0.08);
-  border-left-color: var(--color-accent, #38bdf8);
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
 }
 
 .omni-item.is-disabled {
@@ -361,16 +361,16 @@ onBeforeUnmount(() => {
 .omni-item-title {
   font-weight: 600;
   font-size: 0.92rem;
-  color: var(--text-primary, #f0f0f0);
+  color: var(--text);
 }
 
 .omni-item.is-active .omni-item-title {
-  color: var(--color-accent, #38bdf8);
+  color: var(--accent);
 }
 
 .omni-item.is-disabled .omni-item-title,
 .omni-item.is-disabled.is-active .omni-item-title {
-  color: var(--text-muted, #777);
+  color: var(--text-muted, #a4adbc);
 }
 
 .omni-badge {
@@ -381,7 +381,7 @@ onBeforeUnmount(() => {
 .omni-item-subtitle {
   margin: 0.15rem 0 0;
   font-size: 0.78rem;
-  color: var(--text-muted, #888);
+  color: var(--text-muted, #a4adbc);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -390,23 +390,23 @@ onBeforeUnmount(() => {
 .omni-category-tag {
   font-size: 0.68rem;
   padding: 0.15rem 0.45rem;
-  border-radius: 3px;
-  background: var(--bg-surface, #1e1e1e);
-  color: var(--text-muted, #777);
-  border: 1px solid var(--border-color, #2c2c2c);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--text-muted, #a4adbc);
+  border: 1px solid var(--border);
   text-transform: uppercase;
 }
 
 .omni-empty {
   padding: 2.5rem 1.5rem;
   text-align: center;
-  color: var(--text-muted, #888);
+  color: var(--text-muted, #a4adbc);
 }
 
 .omni-empty-hint {
   display: block;
   font-size: 0.8rem;
-  color: var(--text-muted, #666);
+  color: var(--text-muted, #a4adbc);
   margin-top: 0.5rem;
 }
 
@@ -415,18 +415,18 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   padding: 0.5rem 1.1rem;
-  border-top: 1px solid var(--border-color, #262626);
-  background: var(--bg-surface, #161616);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
   font-size: 0.75rem;
-  color: var(--text-muted, #777);
+  color: var(--text-muted, #a4adbc);
 }
 
 .omni-footer-hint kbd {
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono);
   padding: 0.1rem 0.3rem;
-  border-radius: 2px;
-  border: 1px solid var(--border-color, #444);
-  background: var(--bg-surface-elevated, #242424);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--surface-3);
   font-size: 0.68rem;
 }
 

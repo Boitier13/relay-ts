@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
   max-height: 22rem;
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 2px;
+  border-radius: var(--radius-control);
   padding: 0.65rem 0.75rem;
   background: var(--bg-soft, var(--bg));
   display: flex;

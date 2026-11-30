@@ -175,18 +175,18 @@ function isFallbackAvatar(): boolean {
   flex-direction: column;
   justify-content: space-between;
   padding: var(--space-3, 0.75rem);
-  border: 1px solid var(--border-color, #2a2a2a);
-  border-radius: 2px;
-  background: var(--bg-card, #141414);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
   transition: border-color 0.15s ease;
 }
 
 .hit-card.is-live {
-  border-left: 3px solid var(--color-success, #22c55e);
+  border-left: 3px solid var(--success);
 }
 
 .hit-card:hover {
-  border-color: var(--border-hover, #444);
+  border-color: var(--border-strong);
 }
 
 .hit-header {
@@ -207,7 +207,7 @@ function isFallbackAvatar(): boolean {
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid var(--border-color, #333);
+  border: 1px solid var(--border);
 }
 
 .avatar-fallback {
@@ -217,12 +217,12 @@ function isFallbackAvatar(): boolean {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-surface-elevated, #242424);
-  color: var(--text-muted, #888);
-  font-family: var(--font-mono, monospace);
+  background: var(--surface-3);
+  color: var(--text-muted, #a4adbc);
+  font-family: var(--mono);
   font-size: 0.85rem;
   font-weight: 700;
-  border: 1px solid var(--border-color, #333);
+  border: 1px solid var(--border);
 }
 
 .status-indicator {
@@ -232,15 +232,15 @@ function isFallbackAvatar(): boolean {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  border: 2px solid var(--bg-surface, #1e1e1e);
+  border: 2px solid var(--surface-2);
 }
 
 .status-live {
-  background-color: var(--color-success, #22c55e);
+  background-color: var(--success);
 }
 
 .status-offline {
-  background-color: var(--text-muted, #666);
+  background-color: var(--text-muted, #a4adbc);
 }
 
 .hit-meta {
@@ -265,12 +265,12 @@ function isFallbackAvatar(): boolean {
 
 .source-tag {
   font-size: 0.65rem;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--mono);
   padding: 0.1rem 0.35rem;
-  border-radius: 2px;
-  background: var(--bg-surface, #1e1e1e);
-  color: var(--text-muted, #888);
-  border: 1px solid var(--border-color, #333);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--text-muted, #a4adbc);
+  border: 1px solid var(--border);
   text-transform: uppercase;
 }
 
@@ -279,7 +279,7 @@ function isFallbackAvatar(): boolean {
   align-items: center;
   gap: 0.25rem;
   font-size: 0.78rem;
-  color: var(--color-accent, #38bdf8);
+  color: var(--accent);
   text-decoration: none;
   margin-top: 0.15rem;
 }
@@ -301,7 +301,7 @@ function isFallbackAvatar(): boolean {
   font-size: 0.82rem;
   margin: 0 0 0.5rem;
   line-height: 1.35;
-  color: var(--text-primary, #ddd);
+  color: var(--text);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -317,21 +317,21 @@ function isFallbackAvatar(): boolean {
 }
 
 .viewers-count {
-  color: var(--text-primary, #ddd);
+  color: var(--text);
 }
 
 .btn-preview-inline {
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: #38bdf8;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
   font-size: 0.72rem;
   padding: 0.12rem 0.45rem;
-  border-radius: 2px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
 .btn-preview-inline:hover {
-  background: rgba(56, 189, 248, 0.24);
+  background: var(--accent-border);
 }
 
 .hit-actions {

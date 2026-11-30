@@ -184,7 +184,7 @@ const viewerLabel = computed(() =>
 .hit-offline {
   padding: 0 5px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-dim);
   font-size: 9px;
 }
@@ -243,7 +243,7 @@ const viewerLabel = computed(() =>
 .hit-menu-list a {
   padding: 7px 9px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-muted);
   font-size: 11.5px;

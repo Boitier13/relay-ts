@@ -363,7 +363,7 @@ void props;
 .dw-history-clear {
   padding: 2px 7px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--text-muted);
   font-size: 10px;
@@ -388,7 +388,7 @@ void props;
 .dw-topic {
   padding: 2px 8px;
   border: 1px solid var(--border-subtle);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--text-muted);
   font-size: 10px;

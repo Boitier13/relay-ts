@@ -157,9 +157,9 @@ async function copyConfig(): Promise<void> {
 
 <style scoped>
 .mcp-endpoint-box {
-  background: var(--bg-surface-soft, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  border-radius: var(--radius-md, 8px);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle, #1c2029);
+  border-radius: var(--radius-control);
   padding: 0.75rem 1rem;
   display: flex;
   flex-direction: column;
@@ -181,9 +181,9 @@ async function copyConfig(): Promise<void> {
 
 .mcp-code {
   padding: 0.15rem 0.4rem;
-  border-radius: 4px;
-  background: var(--bg-code, rgba(0, 0, 0, 0.25));
-  font-family: var(--font-mono, monospace);
+  border-radius: var(--radius-control);
+  background: var(--surface-3);
+  font-family: var(--mono);
   font-size: 0.82rem;
   word-break: break-all;
 }
@@ -196,9 +196,9 @@ async function copyConfig(): Promise<void> {
 .mcp-snippet {
   margin: 0;
   padding: 0.75rem;
-  background: var(--bg-code, rgba(0, 0, 0, 0.3));
-  border-radius: 6px;
-  font-family: var(--font-mono, monospace);
+  background: var(--surface-3);
+  border-radius: var(--radius-control);
+  font-family: var(--mono);
   font-size: 0.8rem;
   overflow-x: auto;
 }

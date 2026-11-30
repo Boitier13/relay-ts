@@ -589,7 +589,7 @@ defineExpose({
 .zapper-help kbd {
   padding: 1px 6px;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--surface-2);
   font-family: var(--mono);
   font-size: 10px;
@@ -609,12 +609,12 @@ defineExpose({
   flex: 1;
   max-width: 520px;
   background: #000;
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--elev-3);
 }
 
 .zapper-backdrop {
@@ -659,12 +659,13 @@ defineExpose({
 }
 
 .badge-live-pulse {
-  background: #ef4444;
+  background: var(--tally-red);
+  /* Fixed white: sits on tally-red / black video scrim in both themes. */
   color: #fff;
   font-weight: 700;
   letter-spacing: 0.05em;
   padding: 0.18rem 0.45rem;
-  border-radius: 3px;
+  border-radius: var(--radius-control);
   animation: pulse-live 1.8s infinite ease-in-out;
 }
 
@@ -675,10 +676,11 @@ defineExpose({
 
 .zapper-pill {
   background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-  color: #e5e5e5;
+  backdrop-filter: var(--glass-blur);
+  /* Fixed white: the scrim stays black in the light theme too. */
+  color: #fff;
   padding: 0.18rem 0.5rem;
-  border-radius: 3px;
+  border-radius: var(--radius-control);
   border: 1px solid rgba(255, 255, 255, 0.12);
   display: inline-flex;
   align-items: center;
@@ -695,7 +697,7 @@ defineExpose({
   background: rgba(0, 0, 0, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
-  backdrop-filter: blur(4px);
+  backdrop-filter: var(--glass-blur);
 }
 
 .zapper-ctrl-btn:hover {
@@ -714,6 +716,7 @@ defineExpose({
   padding: 2rem;
   background: rgba(0, 0, 0, 0.85);
   text-align: center;
+  /* Fixed light red: readable on the black overlay in both themes. */
   color: #fca5a5;
   font-size: 0.9rem;
 }
@@ -762,7 +765,7 @@ defineExpose({
 
 .zapper-handle {
   font-size: 0.8rem;
-  color: var(--color-accent, #38bdf8);
+  color: #60a5fa;
   text-decoration: none;
 }
 
@@ -773,14 +776,14 @@ defineExpose({
 .zapper-room-title {
   margin: 0.25rem 0 0;
   font-size: 0.85rem;
-  color: #f0f0f0;
+  color: rgba(255, 255, 255, 0.92);
   line-height: 1.3;
 }
 
 .zapper-room-bio {
   margin: 0.25rem 0 0;
   font-size: 0.78rem;
-  color: #a3a3a3;
+  color: rgba(255, 255, 255, 0.66);
   line-height: 1.3;
 }
 
@@ -809,21 +812,21 @@ defineExpose({
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  border: 1px solid var(--border-color, #333);
-  background: var(--bg-card, #141414);
-  color: var(--text-primary, #f0f0f0);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: all 0.15s ease;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--elev-2);
 }
 
 .zapper-arrow-btn:hover:not(:disabled) {
-  background: var(--bg-surface-elevated, #242424);
-  border-color: var(--color-accent, #38bdf8);
-  color: var(--color-accent, #38bdf8);
+  background: var(--surface-3);
+  border-color: var(--accent);
+  color: var(--accent);
   transform: scale(1.06);
 }
 
@@ -838,7 +841,7 @@ defineExpose({
   flex-direction: column;
   align-items: center;
   font-size: 0.75rem;
-  color: var(--text-muted, #888);
+  color: var(--text-muted, #a4adbc);
   padding: 0.25rem 0;
   user-select: none;
 }
@@ -856,7 +859,7 @@ defineExpose({
 
 .zapper-rail-hint {
   font-size: 0.68rem;
-  color: var(--text-muted, #777);
+  color: var(--text-muted, #a4adbc);
   margin: 0.25rem 0 0;
   text-align: center;
 }
@@ -873,7 +876,7 @@ defineExpose({
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid var(--border-color, #333);
+  border: 1px solid var(--border);
 }
 
 .avatar-fallback {
@@ -883,12 +886,12 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-surface-elevated, #242424);
-  color: var(--text-muted, #888);
-  font-family: var(--font-mono, monospace);
+  background: var(--surface-3);
+  color: var(--text-muted, #a4adbc);
+  font-family: var(--mono);
   font-size: 0.85rem;
   font-weight: 700;
-  border: 1px solid var(--border-color, #333);
+  border: 1px solid var(--border);
 }
 
 .status-indicator {
@@ -898,11 +901,11 @@ defineExpose({
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  border: 2px solid var(--bg-surface, #1e1e1e);
+  border: 2px solid var(--surface-2);
 }
 
 .status-live {
-  background-color: var(--color-success, #22c55e);
+  background-color: var(--success);
 }
 
 @media (max-width: 680px) {

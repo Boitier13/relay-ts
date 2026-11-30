@@ -293,9 +293,9 @@ function nudgeSeek(delta: number): void {
   justify-content: space-between;
   gap: 8px;
   background: var(--oled, #07080a);
-  border: 1px solid #1c2029;
+  border: 1px solid var(--border);
   padding: 3px 7px;
-  border-radius: 2px;
+  border-radius: var(--radius-control);
   font-size: 10.5px;
 }
 
@@ -325,25 +325,25 @@ function nudgeSeek(delta: number): void {
   height: 24px;
   padding: 0 7px;
   font-size: 10.5px;
-  border-radius: 2px;
+  border-radius: var(--radius-control);
   background: var(--surface-3);
   border: 1px solid var(--border-strong);
   color: var(--text);
 }
 .hw-btn.hw-pgm {
   background: var(--tally-red, #ef4444);
-  border-color: #f87171;
+  border-color: var(--tally-red);
   color: #fff;
 }
 .hw-btn.hw-pvw {
   background: var(--tally-green, #10b981);
-  border-color: #34d399;
+  border-color: var(--tally-green);
   color: #022116;
   font-weight: 700;
 }
 .hw-btn.hw-hold {
   background: var(--tally-amber, #f59e0b);
-  border-color: #fbbf24;
+  border-color: var(--tally-amber);
   color: #1a1000;
   font-weight: 700;
 }
@@ -375,7 +375,7 @@ function nudgeSeek(delta: number): void {
   padding: 4px 8px;
   background: var(--surface-2);
   border: 1px solid var(--border-strong);
-  border-radius: 2px;
+  border-radius: var(--radius-control);
   text-align: left;
   display: flex;
   flex-direction: column;
@@ -452,12 +452,12 @@ function nudgeSeek(delta: number): void {
 }
 .wb-vu-seg {
   height: 6px;
-  background: #1c2029;
+  background: var(--border);
   border-radius: 1px;
 }
-.wb-vu-seg.g.lit { background: #10b981; }
-.wb-vu-seg.a.lit { background: #f59e0b; }
-.wb-vu-seg.r.lit { background: #ef4444; }
+.wb-vu-seg.g.lit { background: var(--success); }
+.wb-vu-seg.a.lit { background: var(--warning); }
+.wb-vu-seg.r.lit { background: var(--danger); }
 
 .wb-oled-meta {
   display: flex;
@@ -465,9 +465,9 @@ function nudgeSeek(delta: number): void {
   font-size: 10px;
   color: var(--text-dim);
   background: var(--oled, #07080a);
-  border: 1px solid #1c2029;
+  border: 1px solid var(--border);
   padding: 2px 6px;
-  border-radius: 2px;
+  border-radius: var(--radius-control);
 }
 
 @media (max-width: 1024px) {

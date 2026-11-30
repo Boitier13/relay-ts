@@ -203,8 +203,8 @@ function generateNewKey(): void {
 .rtmp-connection-box {
   margin-top: 1.5rem;
   padding: 1.25rem;
-  background: var(--bg-surface-secondary, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: var(--radius-control);
   /* Long ingest URLs must wrap instead of widening the settings page (#88). */
   min-width: 0;
@@ -223,9 +223,9 @@ function generateNewKey(): void {
   flex-direction: column;
   gap: 0.75rem;
   margin: 1rem 0;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--oled);
   padding: 0.75rem 1rem;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 
 .obs-field {
@@ -237,12 +237,12 @@ function generateNewKey(): void {
 }
 
 .obs-label {
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, #a4adbc);
   font-weight: 500;
 }
 
 .obs-value {
-  color: var(--text-main, #f8fafc);
+  color: var(--text);
   font-weight: 600;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -271,10 +271,10 @@ function generateNewKey(): void {
   align-items: center;
   gap: 0.5rem;
   padding: 0.6rem 0.8rem;
-  background: rgba(76, 224, 127, 0.1);
-  border: 1px solid rgba(76, 224, 127, 0.3);
-  border-radius: 6px;
-  color: #4ce07f;
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-control);
+  color: var(--success);
   font-size: 0.875rem;
   margin-top: 0.75rem;
 }
@@ -284,7 +284,7 @@ function generateNewKey(): void {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.85rem;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, #a4adbc);
   margin-top: 0.75rem;
 }
 
@@ -296,11 +296,11 @@ function generateNewKey(): void {
 }
 
 .indicator-dot.tone-success {
-  background: #4ce07f;
-  box-shadow: 0 0 8px #4ce07f;
+  background: var(--success);
+  box-shadow: var(--glow-success);
 }
 
 .indicator-dot.tone-muted {
-  background: #64748b;
+  background: var(--text-dim);
 }
 </style>

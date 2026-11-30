@@ -196,13 +196,13 @@ defineExpose({
   justify-content: space-between;
   align-items: center;
   padding: 0.6rem 0.85rem;
-  border-radius: 6px;
-  background: var(--bg-surface-elevated, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-control);
+  background: var(--surface-3);
+  border: 1px solid var(--border-subtle, #1c2029);
 }
 
 .account-card.is-active {
-  border-color: var(--primary-color, #38bdf8);
+  border-color: var(--accent);
 }
 
 .account-meta {
@@ -232,7 +232,7 @@ defineExpose({
   flex-direction: column;
   gap: 0.75rem;
   padding: 1rem;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--border-subtle, #1c2029);
 }
 
 .form-heading {

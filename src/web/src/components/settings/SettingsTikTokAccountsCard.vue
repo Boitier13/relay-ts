@@ -191,9 +191,9 @@ async function handleAdd(): Promise<void> {
 .add-account-box {
   margin-top: 1rem;
   padding: 1rem;
-  border-radius: 6px;
-  background: var(--bg-surface-elevated, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-control);
+  background: var(--surface-3);
+  border: 1px solid var(--border-subtle, #1c2029);
   display: flex;
   flex-direction: column;
   gap: 1rem;

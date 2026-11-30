@@ -123,9 +123,9 @@ const previewSrc = computed(() => resolvedFallbackAvatarUrl.value);
 .avatar-preview-box {
   width: 40px;
   height: 40px;
-  border-radius: 4px;
-  border: 1px solid var(--border-color, #333);
-  background: var(--bg-surface, #1a1a1f);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -142,6 +142,6 @@ const previewSrc = computed(() => resolvedFallbackAvatarUrl.value);
 .avatar-preview-initials {
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--text-muted, #aaa);
+  color: var(--text-muted, #a4adbc);
 }
 </style>

@@ -309,7 +309,7 @@ function nudgeSeek(delta: number): void {
 .pb-source {
   padding: 1px 6px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-dim);
   font-size: 9px;
   letter-spacing: 0.06em;
