@@ -13,7 +13,7 @@ const props = withDefaults(
     lines?: number;
     radius?: string;
   }>(),
-  { width: '100%', height: '12px', lines: 1, radius: '6px' },
+  { width: '100%', height: '12px', lines: 1, radius: 'var(--radius-control)' },
 );
 
 const widths = computed(() =>
