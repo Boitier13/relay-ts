@@ -26,6 +26,8 @@ describe('AutomationEngine', () => {
       hideScreen: vi.fn().mockResolvedValue({}),
       restartSink: vi.fn().mockResolvedValue({}),
       activateScene: vi.fn().mockResolvedValue({}),
+      queueEnqueue: vi.fn().mockResolvedValue({}),
+      addTestChatMessage: vi.fn().mockReturnValue([]),
     };
 
     engine = new AutomationEngine({
@@ -109,5 +111,49 @@ describe('AutomationEngine', () => {
     expect(result.status).toBe('success');
     expect(result.executedNodeIds).toEqual(['n1', 'n2']);
     expect(supervisor.restartSink).toHaveBeenCalled();
+  });
+
+  it('supports multiple workflows, duplicating and queue/chat action nodes', async () => {
+    const wf1 = await engine.createWorkflow({
+      name: 'Queue & Chat',
+      enabled: true,
+      nodes: [
+        {
+          id: 't1',
+          type: 'trigger_stream_state',
+          name: 'Start',
+          position: { x: 0, y: 0 },
+          parameters: { target_state: 'live' },
+        },
+        {
+          id: 'q1',
+          type: 'action_queue_item',
+          name: 'Enqueue Intro',
+          position: { x: 200, y: 0 },
+          parameters: { channel: 'file:intro.mp4', mode: 'next' },
+        },
+        {
+          id: 'c1',
+          type: 'action_send_chat',
+          name: 'Welcome',
+          position: { x: 400, y: 0 },
+          parameters: { user: 'RELAY', text: 'Hallo!' },
+        },
+      ],
+      connections: [
+        { id: 'e1', fromNode: 't1', fromOutput: 'out', toNode: 'q1', toInput: 'in' },
+        { id: 'e2', fromNode: 'q1', fromOutput: 'out', toNode: 'c1', toInput: 'in' },
+      ],
+    });
+
+    const clone = await engine.duplicateWorkflow(wf1.id);
+    expect(engine.listWorkflows()).toHaveLength(2);
+    expect(clone.name).toBe('Queue & Chat (Kopie)');
+    expect(clone.enabled).toBe(false);
+
+    const res = await engine.executeWorkflow(wf1.id, 't1');
+    expect(res.status).toBe('success');
+    expect(supervisor.queueEnqueue).toHaveBeenCalledWith('file:intro.mp4', 'next');
+    expect(supervisor.addTestChatMessage).toHaveBeenCalledWith('RELAY', 'Hallo!');
   });
 });

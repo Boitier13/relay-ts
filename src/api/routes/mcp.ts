@@ -14,6 +14,8 @@ export async function registerMcpRoutes(app: FastifyInstance, ctx: ApiContext): 
     audit: ctx.audit,
     scenes: ctx.scenes,
     discovery: ctx.discovery,
+    automations: ctx.automations,
+    dataDir: ctx.config.paths.dataDir,
   };
 
   const mcpServer = createRelayMcpServer(

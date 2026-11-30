@@ -44,6 +44,13 @@ export async function registerAutomationRoutes(app: FastifyInstance, ctx: ApiCon
     return { ok: true };
   });
 
+  app.post('/api/automations/:id/duplicate', async (request, reply) => {
+    const engine = requireEngine();
+    const { id } = request.params as { id: string };
+    const workflow = await engine.duplicateWorkflow(id);
+    return reply.code(201).send({ workflow });
+  });
+
   app.post('/api/automations/:id/execute', async (request) => {
     const engine = requireEngine();
     const { id } = request.params as { id: string };

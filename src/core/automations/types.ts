@@ -96,4 +96,10 @@ export const AutomationWorkflowCreateSchema = z.object({
   connections: z.array(WorkflowConnectionSchema).default([]),
 });
 
-export const AutomationWorkflowUpdateSchema = AutomationWorkflowCreateSchema.partial();
+export const AutomationWorkflowUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(100).optional(),
+  description: z.string().trim().max(500).optional(),
+  enabled: z.boolean().optional(),
+  nodes: z.array(WorkflowNodeSchema).optional(),
+  connections: z.array(WorkflowConnectionSchema).optional(),
+});

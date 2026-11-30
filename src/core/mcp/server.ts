@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { AgentToolRegistry, AgentToolContext } from './tool-registry.js';
+import { listMediaFiles } from '../media/media-files.js';
 import { VERSION } from '../../version.js';
 
 export function createRelayMcpServer(
@@ -45,6 +46,90 @@ export function createRelayMcpServer(
           uri: 'relay://queue',
           mimeType: 'application/json',
           text: JSON.stringify(ctx.supervisor.buildQueueSnapshot(), null, 2),
+        },
+      ],
+    }),
+  );
+
+  server.resource(
+    'relay-streamers',
+    'relay://streamers',
+    { description: 'Konfigurierte TikTok-Streamer inklusive Live-Status und Priorität' },
+    async () => ({
+      contents: [
+        {
+          uri: 'relay://streamers',
+          mimeType: 'application/json',
+          text: JSON.stringify(ctx.supervisor.streamersView(), null, 2),
+        },
+      ],
+    }),
+  );
+
+  server.resource(
+    'relay-playlists',
+    'relay://playlists',
+    { description: 'Konfigurierte Playlists und Rotationslisten' },
+    async () => ({
+      contents: [
+        {
+          uri: 'relay://playlists',
+          mimeType: 'application/json',
+          text: JSON.stringify(ctx.supervisor.playlistsView(), null, 2),
+        },
+      ],
+    }),
+  );
+
+  server.resource(
+    'relay-scenes',
+    'relay://scenes',
+    { description: 'Gespeicherte Overlay-Szenen in RELAY' },
+    async () => ({
+      contents: [
+        {
+          uri: 'relay://scenes',
+          mimeType: 'application/json',
+          text: JSON.stringify(ctx.scenes?.list() ?? [], null, 2),
+        },
+      ],
+    }),
+  );
+
+  server.resource(
+    'relay-media',
+    'relay://media',
+    { description: 'Lokale Medien-Dateien unter data/media/' },
+    async () => ({
+      contents: [
+        {
+          uri: 'relay://media',
+          mimeType: 'application/json',
+          text: JSON.stringify(listMediaFiles(ctx.dataDir ?? 'data'), null, 2),
+        },
+      ],
+    }),
+  );
+
+  server.resource(
+    'relay-automations',
+    'relay://automations',
+    { description: 'Alle n8n-Style Automations-Workflows und Execution-Logs' },
+    async () => ({
+      contents: [
+        {
+          uri: 'relay://automations',
+          mimeType: 'application/json',
+          text: JSON.stringify(
+            ctx.automations
+              ? {
+                  workflows: ctx.automations.listWorkflows(),
+                  executions: ctx.automations.getExecutionLogs(),
+                }
+              : { workflows: [], executions: [] },
+            null,
+            2,
+          ),
         },
       ],
     }),
@@ -110,6 +195,25 @@ export function createRelayMcpServer(
         ],
       };
     },
+  );
+
+  server.prompt(
+    'automation-builder',
+    'Hilft beim Entwerfen und Anlegen eines RELAY-Automations-Workflows über relay_automations_create',
+    {
+      goal: z.string().optional().describe('Gewünschtes Automations-Ziel (z. B. Failover oder Chat-Begrüßung)'),
+    },
+    async ({ goal }) => ({
+      messages: [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text: `Entwirf einen RELAY-Automations-Workflow für folgendes Ziel: ${goal || 'Stream-Failover mit Pausenscreen und Benachrichtigung'}.\nVerfügbare Trigger: trigger_stream_state, trigger_schedule, trigger_webhook.\nVerfügbare Flow-Nodes: flow_condition (true/false Outputs), flow_cooldown, flow_delay.\nVerfügbare Actions: action_switch_streamer, action_start_playlist, action_queue_item, action_screen, action_overlay_scene, action_send_chat, action_restart_sink, action_telegram, action_webhook.\nPrüfe zuerst relay://streamers, relay://playlists und relay://scenes und lege den Workflow anschließend über relay_automations_create an.`,
+          },
+        },
+      ],
+    }),
   );
 
   return server;

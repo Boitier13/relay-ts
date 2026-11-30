@@ -5,6 +5,9 @@ import type { StreamerStore } from '../store/streamer-store.js';
 import type { AuditLogStore } from '../audit-log.js';
 import type { SceneStore } from '../overlays/scene-store.js';
 import type { DiscoveryService } from '../source/discovery/discovery-service.js';
+import type { AutomationEngine } from '../automations/automation-engine.js';
+import { AutomationWorkflowCreateSchema, AutomationWorkflowUpdateSchema } from '../automations/types.js';
+import { listMediaFiles } from '../media/media-files.js';
 
 export interface AgentToolContext {
   supervisor: Supervisor;
@@ -13,6 +16,8 @@ export interface AgentToolContext {
   audit?: AuditLogStore;
   scenes?: SceneStore;
   discovery?: DiscoveryService;
+  automations?: AutomationEngine;
+  dataDir?: string;
 }
 
 export interface ToolDefinition<TParams extends z.ZodTypeAny = z.ZodTypeAny, TResult = unknown> {
@@ -318,6 +323,121 @@ export function createDefaultAgentToolRegistry(): AgentToolRegistry {
     execute: async ({ scope }, ctx) => {
       ctx.supervisor.soundboard.engine.stop(scope);
       return { ok: true, state: ctx.supervisor.getSoundboardState() };
+    },
+  });
+
+  // 20. relay_playlists_list
+  registry.register({
+    name: 'relay_playlists_list',
+    description: 'Listet alle konfigurierten Playlists mit ID, Kanälen und aktuellem Status auf.',
+    schema: z.object({}),
+    execute: async (_params, ctx) => ctx.supervisor.playlistsView(),
+  });
+
+  // 21. relay_scenes_list
+  registry.register({
+    name: 'relay_scenes_list',
+    description: 'Listet alle gespeicherten Overlay-Szenen inklusive IDs auf.',
+    schema: z.object({}),
+    execute: async (_params, ctx) => ctx.scenes?.list() ?? [],
+  });
+
+  // 22. relay_media_list
+  registry.register({
+    name: 'relay_media_list',
+    description: 'Listet alle lokalen Playlist-Medien (Dateiname, Größe, Änderungsdatum) auf.',
+    schema: z.object({}),
+    execute: async (_params, ctx) => listMediaFiles(ctx.dataDir ?? 'data'),
+  });
+
+  // 23. relay_earnings_get
+  registry.register({
+    name: 'relay_earnings_get',
+    description: 'Liefert den aktuellen Einnahmen-Snapshot (Coins, Gifts, Zeitraum, Status).',
+    schema: z.object({}),
+    execute: async (_params, ctx) => ctx.supervisor.earningsStatus(),
+  });
+
+  // 24. relay_automations_list
+  registry.register({
+    name: 'relay_automations_list',
+    description: 'Listet alle Automations-Workflows (n8n-Style) und die letzten Execution-Logs auf.',
+    schema: z.object({}),
+    execute: async (_params, ctx) => {
+      if (!ctx.automations) throw new Error('AutomationsEngine nicht verfügbar');
+      return {
+        workflows: ctx.automations.listWorkflows(),
+        executions: ctx.automations.getExecutionLogs(),
+      };
+    },
+  });
+
+  // 25. relay_automations_create
+  registry.register({
+    name: 'relay_automations_create',
+    description: 'Erstellt einen neuen Automations-Workflow mit Nodes und Connections.',
+    schema: AutomationWorkflowCreateSchema,
+    execute: async (params, ctx) => {
+      if (!ctx.automations) throw new Error('AutomationsEngine nicht verfügbar');
+      return ctx.automations.createWorkflow(params);
+    },
+  });
+
+  // 26. relay_automations_update
+  registry.register({
+    name: 'relay_automations_update',
+    description: 'Aktualisiert einen bestehenden Automations-Workflow (z. B. enabled, name, nodes, connections).',
+    schema: z.object({
+      workflow_id: z.string().describe('ID des Workflows'),
+      patch: AutomationWorkflowUpdateSchema.describe('Zu aktualisierende Felder'),
+    }),
+    execute: async ({ workflow_id, patch }, ctx) => {
+      if (!ctx.automations) throw new Error('AutomationsEngine nicht verfügbar');
+      return ctx.automations.updateWorkflow(workflow_id, patch);
+    },
+  });
+
+  // 27. relay_automations_duplicate
+  registry.register({
+    name: 'relay_automations_duplicate',
+    description: 'Dupliziert einen bestehenden Automations-Workflow (standardmäßig pausiert).',
+    schema: z.object({
+      workflow_id: z.string().describe('ID des zu duplizierenden Workflows'),
+    }),
+    execute: async ({ workflow_id }, ctx) => {
+      if (!ctx.automations) throw new Error('AutomationsEngine nicht verfügbar');
+      return ctx.automations.duplicateWorkflow(workflow_id);
+    },
+  });
+
+  // 28. relay_automations_delete
+  registry.register({
+    name: 'relay_automations_delete',
+    description: 'Löscht einen Automations-Workflow dauerhaft.',
+    destructive: true,
+    schema: z.object({
+      workflow_id: z.string().describe('ID des zu löschenden Workflows'),
+    }),
+    execute: async ({ workflow_id }, ctx) => {
+      if (!ctx.automations) throw new Error('AutomationsEngine nicht verfügbar');
+      await ctx.automations.deleteWorkflow(workflow_id);
+      return { ok: true };
+    },
+  });
+
+  // 29. relay_automations_execute
+  registry.register({
+    name: 'relay_automations_execute',
+    description: 'Führt einen Automations-Workflow manuell oder ab einem bestimmten Trigger-Node aus.',
+    destructive: true,
+    schema: z.object({
+      workflow_id: z.string().describe('ID des Workflows'),
+      trigger_node_id: z.string().optional().describe('Optional: ID des Start-Nodes'),
+      payload: z.record(z.string(), z.unknown()).optional().describe('Optionaler Start-Payload'),
+    }),
+    execute: async ({ workflow_id, trigger_node_id, payload }, ctx) => {
+      if (!ctx.automations) throw new Error('AutomationsEngine nicht verfügbar');
+      return ctx.automations.executeWorkflow(workflow_id, trigger_node_id, payload);
     },
   });
 

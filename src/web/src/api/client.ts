@@ -965,6 +965,10 @@ export const api = {
       request<{ ok: true }>(`/api/automations/${encodeURIComponent(id)}`, {
         method: 'DELETE',
       }),
+    duplicate: (id: string) =>
+      request<{ workflow: AutomationWorkflow }>(`/api/automations/${encodeURIComponent(id)}/duplicate`, {
+        method: 'POST',
+      }),
     execute: (id: string, triggerNodeId?: string, payload?: Record<string, unknown>) =>
       request<{ ok: boolean; execution: WorkflowExecutionLog; status: StatusPayload }>(
         `/api/automations/${encodeURIComponent(id)}/execute`,

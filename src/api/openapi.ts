@@ -1494,6 +1494,20 @@ const routes: RouteDoc[] = [
   },
   {
     method: 'post',
+    path: '/api/automations/:id/duplicate',
+    tag: 'automations',
+    summary: 'Workflow duplizieren',
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+    response: {
+      type: 'object',
+      required: ['workflow'],
+      properties: {
+        workflow: { type: 'object' },
+      },
+    },
+  },
+  {
+    method: 'post',
     path: '/api/automations/:id/execute',
     tag: 'automations',
     summary: 'Workflow manuell oder testweise ausführen',

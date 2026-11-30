@@ -131,6 +131,30 @@ export class AutomationEngine {
     this.audit?.record({ actor: 'system:automations', source: 'system', action: 'automation.delete', target: removed?.name, result: 'ok' });
   }
 
+  async duplicateWorkflow(id: string): Promise<AutomationWorkflow> {
+    const source = this.getWorkflow(id);
+    const now = new Date().toISOString();
+    const copy: AutomationWorkflow = {
+      id: randomUUID(),
+      name: `${source.name} (Kopie)`,
+      description: source.description,
+      enabled: false,
+      nodes: source.nodes.map((n) => ({
+        ...n,
+        position: { ...n.position },
+        parameters: { ...(n.parameters ?? {}) },
+      })),
+      connections: source.connections.map((c) => ({ ...c, id: randomUUID() })),
+      createdAt: now,
+      updatedAt: now,
+      executionCount: 0,
+    };
+    this.workflows.push(copy);
+    await this.save();
+    this.audit?.record({ actor: 'system:automations', source: 'system', action: 'automation.duplicate', target: copy.name, result: 'ok' });
+    return copy;
+  }
+
   async executeWorkflow(id: string, triggerNodeId?: string, payload?: Record<string, unknown>): Promise<WorkflowExecutionLog> {
     const wf = this.getWorkflow(id);
     const execId = randomUUID();
@@ -306,6 +330,24 @@ export class AutomationEngine {
         const playlistId = String(params.playlist_id ?? '');
         if (playlistId) {
           await this.supervisor.playPlaylist(playlistId);
+        }
+        return { outputPort: 'out' };
+      }
+
+      case 'action_queue_item': {
+        const channel = String(params.channel ?? '');
+        const mode = (String(params.mode ?? 'next') as 'now' | 'next' | 'end');
+        if (channel) {
+          await this.supervisor.queueEnqueue(channel, mode);
+        }
+        return { outputPort: 'out' };
+      }
+
+      case 'action_send_chat': {
+        const user = String(params.user ?? 'Automation');
+        const text = String(params.text ?? '');
+        if (text) {
+          this.supervisor.addTestChatMessage(user, text);
         }
         return { outputPort: 'out' };
       }

@@ -6,6 +6,7 @@ import type {
   AutomationNode,
   AutomationNodeType,
   AutomationWorkflow,
+  OverlayScene,
   WorkflowExecutionLog,
 } from '@/src/api/types';
 import { useToast } from '@/src/composables/useToast';
@@ -16,6 +17,7 @@ const { store } = useStore();
 
 const workflows = ref<AutomationWorkflow[]>([]);
 const executions = ref<WorkflowExecutionLog[]>([]);
+const scenes = ref<OverlayScene[]>([]);
 const activeWorkflow = ref<AutomationWorkflow | null>(null);
 const loading = ref(false);
 const executing = ref(false);
@@ -118,6 +120,14 @@ const NODE_CATALOG: NodeTypeDef[] = [
     outputs: ['out'],
   },
   {
+    type: 'action_queue_item',
+    label: 'In Queue einreihen',
+    category: 'action',
+    icon: '🎞️',
+    color: '#22d3ee',
+    outputs: ['out'],
+  },
+  {
     type: 'action_screen',
     label: 'Pause / Startbild',
     category: 'action',
@@ -131,6 +141,14 @@ const NODE_CATALOG: NodeTypeDef[] = [
     category: 'action',
     icon: '🎨',
     color: '#a855f7',
+    outputs: ['out'],
+  },
+  {
+    type: 'action_send_chat',
+    label: 'Chat-Nachricht',
+    category: 'action',
+    icon: '💬',
+    color: '#14b8a6',
     outputs: ['out'],
   },
   {
@@ -160,6 +178,193 @@ const NODE_CATALOG: NodeTypeDef[] = [
 ];
 
 const showAddMenu = ref(false);
+const showSidebar = ref(typeof window !== 'undefined' ? window.innerWidth > 1024 : true);
+const workflowSearch = ref('');
+const showNewWorkflowModal = ref(false);
+const newWorkflowName = ref('');
+const newWorkflowDesc = ref('');
+const newWorkflowTemplate = ref<'empty' | 'failover' | 'welcome_chat' | 'scene_switch'>('failover');
+
+const filteredWorkflows = computed(() => {
+  const q = workflowSearch.value.trim().toLowerCase();
+  if (!q) return workflows.value;
+  return workflows.value.filter(
+    (w) => w.name.toLowerCase().includes(q) || (w.description ?? '').toLowerCase().includes(q),
+  );
+});
+
+function selectWorkflow(wf: AutomationWorkflow): void {
+  activeWorkflow.value = wf;
+  selectedNode.value = null;
+  if (typeof window !== 'undefined' && window.innerWidth <= 1024) {
+    showSidebar.value = false;
+  }
+}
+
+function buildTemplate(tpl: 'empty' | 'failover' | 'welcome_chat' | 'scene_switch'): {
+  nodes: AutomationNode[];
+  connections: AutomationConnection[];
+} {
+  if (tpl === 'failover') {
+    return {
+      nodes: [
+        {
+          id: 'n_trigger_state',
+          type: 'trigger_stream_state',
+          name: 'Stream Status Changed',
+          position: { x: 80, y: 150 },
+          parameters: { target_state: 'error' },
+        },
+        {
+          id: 'n_cooldown',
+          type: 'flow_cooldown',
+          name: 'Flapping Guard',
+          position: { x: 340, y: 150 },
+          parameters: { seconds: 30 },
+        },
+        {
+          id: 'n_action_screen',
+          type: 'action_screen',
+          name: 'Pausenscreen aktivieren',
+          position: { x: 600, y: 150 },
+          parameters: { screen: 'pause', action: 'start' },
+        },
+      ],
+      connections: [
+        { id: 'c1', fromNode: 'n_trigger_state', fromOutput: 'out', toNode: 'n_cooldown', toInput: 'in' },
+        { id: 'c2', fromNode: 'n_cooldown', fromOutput: 'out', toNode: 'n_action_screen', toInput: 'in' },
+      ],
+    };
+  }
+  if (tpl === 'welcome_chat') {
+    return {
+      nodes: [
+        {
+          id: 'n_live',
+          type: 'trigger_stream_state',
+          name: 'Stream geht Live',
+          position: { x: 80, y: 150 },
+          parameters: { target_state: 'live' },
+        },
+        {
+          id: 'n_delay',
+          type: 'flow_delay',
+          name: 'Kurz warten',
+          position: { x: 330, y: 150 },
+          parameters: { seconds: 3 },
+        },
+        {
+          id: 'n_chat',
+          type: 'action_send_chat',
+          name: 'Regie-Begrüßung',
+          position: { x: 580, y: 150 },
+          parameters: { user: 'RELAY', text: 'Stream gestartet – viel Spaß!' },
+        },
+      ],
+      connections: [
+        { id: 'c1', fromNode: 'n_live', fromOutput: 'out', toNode: 'n_delay', toInput: 'in' },
+        { id: 'c2', fromNode: 'n_delay', fromOutput: 'out', toNode: 'n_chat', toInput: 'in' },
+      ],
+    };
+  }
+  if (tpl === 'scene_switch') {
+    return {
+      nodes: [
+        {
+          id: 'n_state',
+          type: 'trigger_stream_state',
+          name: 'Status-Wechsel',
+          position: { x: 80, y: 150 },
+          parameters: { target_state: '' },
+        },
+        {
+          id: 'n_cond',
+          type: 'flow_condition',
+          name: 'Ist Live?',
+          position: { x: 330, y: 150 },
+          parameters: { field: 'state', operator: 'equals', value: 'live' },
+        },
+        {
+          id: 'n_scene',
+          type: 'action_overlay_scene',
+          name: 'Live-Szene laden',
+          position: { x: 600, y: 110 },
+          parameters: { scene_id: '' },
+        },
+      ],
+      connections: [
+        { id: 'c1', fromNode: 'n_state', fromOutput: 'out', toNode: 'n_cond', toInput: 'in' },
+        { id: 'c2', fromNode: 'n_cond', fromOutput: 'true', toNode: 'n_scene', toInput: 'in' },
+      ],
+    };
+  }
+  return { nodes: [], connections: [] };
+}
+
+async function createWorkflowFromModal(): Promise<void> {
+  const name = newWorkflowName.value.trim();
+  if (!name) {
+    pushToast('Bitte einen Workflow-Namen eingeben', 'error');
+    return;
+  }
+  const tpl = buildTemplate(newWorkflowTemplate.value);
+  try {
+    const res = await api.automations.create({
+      name,
+      description: newWorkflowDesc.value.trim() || undefined,
+      enabled: true,
+      nodes: tpl.nodes,
+      connections: tpl.connections,
+    });
+    workflows.value.push(res.workflow);
+    activeWorkflow.value = res.workflow;
+    selectedNode.value = null;
+    showNewWorkflowModal.value = false;
+    newWorkflowName.value = '';
+    newWorkflowDesc.value = '';
+    pushToast(`Workflow „${res.workflow.name}“ erstellt`, 'success');
+  } catch (err) {
+    pushToast(errorMessage(err), 'error');
+  }
+}
+
+async function toggleWorkflowEnabled(wf: AutomationWorkflow): Promise<void> {
+  try {
+    const res = await api.automations.update(wf.id, { enabled: !wf.enabled });
+    const idx = workflows.value.findIndex((w) => w.id === wf.id);
+    if (idx !== -1) workflows.value[idx] = res.workflow;
+    if (activeWorkflow.value?.id === wf.id) activeWorkflow.value = res.workflow;
+    pushToast(res.workflow.enabled ? 'Workflow aktiviert' : 'Workflow pausiert', 'success');
+  } catch (err) {
+    pushToast(errorMessage(err), 'error');
+  }
+}
+
+async function duplicateWorkflow(wf: AutomationWorkflow): Promise<void> {
+  try {
+    const res = await api.automations.duplicate(wf.id);
+    workflows.value.push(res.workflow);
+    activeWorkflow.value = res.workflow;
+    selectedNode.value = null;
+    pushToast(`Kopie „${res.workflow.name}“ erstellt`, 'success');
+  } catch (err) {
+    pushToast(errorMessage(err), 'error');
+  }
+}
+
+async function deleteWorkflow(wf: AutomationWorkflow): Promise<void> {
+  try {
+    await api.automations.remove(wf.id);
+    workflows.value = workflows.value.filter((w) => w.id !== wf.id);
+    if (activeWorkflow.value?.id === wf.id) {
+      activeWorkflow.value = workflows.value[0] ?? null;
+      selectedNode.value = null;
+    }
+    pushToast(`Workflow „${wf.name}“ gelöscht`, 'success');
+  } catch (err) {
+    pushToast(errorMessage(err), 'error');
+  }
+}
 
 function getNodeDef(type: AutomationNodeType): NodeTypeDef {
   return (
@@ -177,9 +382,13 @@ function getNodeDef(type: AutomationNodeType): NodeTypeDef {
 async function loadData(): Promise<void> {
   loading.value = true;
   try {
-    const res = await api.automations.list();
+    const [res, scenesRes] = await Promise.all([
+      api.automations.list(),
+      api.scenes.list().catch(() => ({ scenes: [] as OverlayScene[], active_scene_id: null })),
+    ]);
     workflows.value = res.workflows;
     executions.value = res.executions;
+    scenes.value = scenesRes.scenes;
     if (workflows.value.length > 0 && !activeWorkflow.value) {
       activeWorkflow.value = workflows.value[0]!;
     } else if (workflows.value.length === 0) {
@@ -447,16 +656,34 @@ onMounted(() => {
     <!-- Top Bar: Workflow Title, View Toggles & Actions -->
     <header class="n8n-header">
       <div class="header-left">
-        <div class="workflow-selector">
-          <select v-if="workflows.length > 0" v-model="activeWorkflow" class="workflow-select">
-            <option v-for="wf in workflows" :key="wf.id" :value="wf">
-              {{ wf.name }}
-            </option>
-          </select>
-          <span v-if="activeWorkflow" class="workflow-status-badge" :class="{ 'is-active': activeWorkflow.enabled }">
-            {{ activeWorkflow.enabled ? 'Aktiv' : 'Pausiert' }}
-          </span>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          :class="{ 'is-open-btn': showSidebar }"
+          @click="showSidebar = !showSidebar"
+        >
+          ☰ Workflows ({{ workflows.length }})
+        </button>
+
+        <div v-if="activeWorkflow" class="workflow-selector">
+          <input
+            v-model="activeWorkflow.name"
+            type="text"
+            class="workflow-name-input"
+            aria-label="Workflow-Name"
+            @blur="saveCurrentWorkflow"
+          />
+          <button
+            type="button"
+            class="workflow-status-badge"
+            :class="{ 'is-active': activeWorkflow.enabled }"
+            :title="activeWorkflow.enabled ? 'Klicken zum Pausieren' : 'Klicken zum Aktivieren'"
+            @click="toggleWorkflowEnabled(activeWorkflow)"
+          >
+            {{ activeWorkflow.enabled ? '● Aktiv' : '○ Pausiert' }}
+          </button>
         </div>
+
         <div class="tab-pills">
           <button
             type="button"
@@ -464,7 +691,7 @@ onMounted(() => {
             :class="{ active: activeTab === 'editor' }"
             @click="activeTab = 'editor'"
           >
-            Workflow-Editor
+            Editor
           </button>
           <button
             type="button"
@@ -472,7 +699,7 @@ onMounted(() => {
             :class="{ active: activeTab === 'executions' }"
             @click="activeTab = 'executions'"
           >
-            Ausführungen ({{ executions.length }})
+            Läufe ({{ executions.length }})
           </button>
         </div>
       </div>
@@ -481,9 +708,17 @@ onMounted(() => {
         <button
           type="button"
           class="btn btn-secondary btn-sm"
+          @click="showNewWorkflowModal = true"
+        >
+          ✨ Neuer Workflow
+        </button>
+        <button
+          v-if="activeWorkflow"
+          type="button"
+          class="btn btn-secondary btn-sm"
           @click="showAddMenu = !showAddMenu"
         >
-          ➕ Node hinzufügen
+          ➕ Node
         </button>
         <button
           v-if="activeWorkflow"
@@ -497,6 +732,43 @@ onMounted(() => {
         </button>
       </div>
     </header>
+
+    <!-- New Workflow Modal -->
+    <div v-if="showNewWorkflowModal" class="node-catalog-modal" @click.self="showNewWorkflowModal = false">
+      <div class="catalog-card new-wf-modal">
+        <div class="catalog-head">
+          <h3>Neuen Workflow erstellen</h3>
+          <button type="button" class="btn-close" @click="showNewWorkflowModal = false">✕</button>
+        </div>
+        <div class="drawer-body">
+          <div class="field">
+            <label>Name</label>
+            <input v-model="newWorkflowName" type="text" placeholder="z. B. Abend-Show Automation" />
+          </div>
+          <div class="field">
+            <label>Beschreibung (optional)</label>
+            <input v-model="newWorkflowDesc" type="text" placeholder="Was soll dieser Workflow tun?" />
+          </div>
+          <div class="field">
+            <label>Vorlage</label>
+            <select v-model="newWorkflowTemplate">
+              <option value="failover">Stream-Failover (Ausfall → Cooldown → Pausenscreen)</option>
+              <option value="welcome_chat">Auto-Welcome (Live → Delay → Chat-Nachricht)</option>
+              <option value="scene_switch">Szenen-Automatik (Status → Bedingung → Szene)</option>
+              <option value="empty">Leerer Workflow</option>
+            </select>
+          </div>
+          <div class="row-actions" style="justify-content: flex-end; margin-top: 16px;">
+            <button type="button" class="btn btn-secondary btn-sm" @click="showNewWorkflowModal = false">
+              Abbrechen
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" @click="createWorkflowFromModal">
+              Erstellen
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Node Catalog Flyout Menu -->
     <div v-if="showAddMenu" class="node-catalog-modal" @click.self="showAddMenu = false">
@@ -523,8 +795,61 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- MAIN TAB: Canvas Flow Editor -->
-    <main v-if="activeTab === 'editor'" class="canvas-wrapper">
+    <!-- WORKSPACE BODY: Workflow Sidebar + Canvas / Executions -->
+    <div class="automations-body">
+      <aside v-if="showSidebar" class="wf-sidebar" aria-label="Workflows">
+        <div class="wf-sidebar-head">
+          <input
+            v-model="workflowSearch"
+            type="search"
+            class="wf-search"
+            placeholder="Workflows filtern…"
+            aria-label="Workflows filtern"
+          />
+          <button type="button" class="btn btn-primary btn-sm" @click="showNewWorkflowModal = true">
+            + Neu
+          </button>
+        </div>
+
+        <div class="wf-list">
+          <div
+            v-for="wf in filteredWorkflows"
+            :key="wf.id"
+            class="wf-item"
+            :class="{ 'is-selected': activeWorkflow?.id === wf.id }"
+            @click="selectWorkflow(wf)"
+          >
+            <div class="wf-item-top">
+              <strong class="wf-item-name">{{ wf.name }}</strong>
+              <button
+                type="button"
+                class="wf-toggle"
+                :class="{ 'is-on': wf.enabled }"
+                :aria-label="`${wf.name} ${wf.enabled ? 'pausieren' : 'aktivieren'}`"
+                @click.stop="toggleWorkflowEnabled(wf)"
+              ></button>
+            </div>
+            <div class="wf-item-meta">
+              <span>{{ wf.nodes.length }} Nodes · {{ wf.executionCount }}×</span>
+              <div class="wf-item-actions" @click.stop>
+                <button type="button" class="wf-mini-btn" title="Duplizieren" @click="duplicateWorkflow(wf)">⧉</button>
+                <button
+                  type="button"
+                  class="wf-mini-btn is-danger"
+                  title="Löschen"
+                  @click="deleteWorkflow(wf)"
+                >
+                  🗑
+                </button>
+              </div>
+            </div>
+          </div>
+          <p v-if="filteredWorkflows.length === 0" class="wf-empty">Keine Workflows gefunden.</p>
+        </div>
+      </aside>
+
+      <!-- MAIN TAB: Canvas Flow Editor -->
+      <main v-if="activeTab === 'editor'" class="canvas-wrapper">
       <div
         class="canvas-area"
         @mousedown="onCanvasMouseDown"
@@ -731,6 +1056,102 @@ onMounted(() => {
             </div>
           </template>
 
+          <template v-else-if="selectedNode.type === 'flow_delay'">
+            <div class="field">
+              <label>Verzögerung (Sekunden, max. 30)</label>
+              <input
+                v-model.number="selectedNode.parameters.seconds"
+                type="number"
+                min="1"
+                max="30"
+                placeholder="3"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'flow_condition'">
+            <div class="field">
+              <label>Status-Feld</label>
+              <select v-model="selectedNode.parameters.field" @change="saveCurrentWorkflow">
+                <option value="state">Stream-Zustand (state)</option>
+                <option value="active_streamer">Aktiver Streamer (ID)</option>
+                <option value="sink_running">Sink aktiv (true/false)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Operator</label>
+              <select v-model="selectedNode.parameters.operator" @change="saveCurrentWorkflow">
+                <option value="equals">Gleich (equals)</option>
+                <option value="not_equals">Ungleich (not_equals)</option>
+                <option value="contains">Enthält (contains)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Vergleichswert</label>
+              <input
+                v-model="selectedNode.parameters.value"
+                type="text"
+                placeholder="z. B. live"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'action_queue_item'">
+            <div class="field">
+              <label>Kanal / Datei</label>
+              <input
+                v-model="selectedNode.parameters.channel"
+                type="text"
+                placeholder="file:intro.mp4 oder Streamer-ID"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+            <div class="field">
+              <label>Modus</label>
+              <select v-model="selectedNode.parameters.mode" @change="saveCurrentWorkflow">
+                <option value="now">Sofort abspielen (now)</option>
+                <option value="next">Als Nächstes (next)</option>
+                <option value="end">Ans Ende (end)</option>
+              </select>
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'action_overlay_scene'">
+            <div class="field">
+              <label>Overlay-Szene</label>
+              <select v-model="selectedNode.parameters.scene_id" @change="saveCurrentWorkflow">
+                <option value="">Szene wählen…</option>
+                <option v-for="sc in scenes" :key="sc.id" :value="sc.id">
+                  {{ sc.name }}
+                </option>
+              </select>
+            </div>
+          </template>
+
+          <template v-else-if="selectedNode.type === 'action_send_chat'">
+            <div class="field">
+              <label>Absender</label>
+              <input
+                v-model="selectedNode.parameters.user"
+                type="text"
+                placeholder="RELAY"
+                @blur="saveCurrentWorkflow"
+              />
+            </div>
+            <div class="field">
+              <label>Nachricht</label>
+              <textarea
+                :value="String(selectedNode.parameters.text ?? '')"
+                rows="3"
+                placeholder="Willkommen im Stream!"
+                @input="selectedNode.parameters.text = ($event.target as HTMLTextAreaElement).value"
+                @blur="saveCurrentWorkflow"
+              ></textarea>
+            </div>
+          </template>
+
           <template v-else-if="selectedNode.type === 'action_screen'">
             <div class="field">
               <label>Screen-Typ</label>
@@ -841,6 +1262,7 @@ onMounted(() => {
         </div>
       </div>
     </section>
+    </div>
   </div>
 </template>
 
@@ -849,14 +1271,12 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 120px);
-  margin: -16px;
-  background-color: #0b0f17;
-  color: #f1f5f9;
+  margin: -14px calc(-1 * var(--space-page, 18px)) -24px;
+  background-color: var(--bg);
+  color: var(--text);
   overflow: hidden;
 }
 
-/* Negative margin matches the desktop content padding; on phones the padding
-   is 12 px, so the bleed has to shrink with it (#88). */
 @media (max-width: 640px) {
   .automations-view {
     margin: 0;
@@ -868,72 +1288,253 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 20px;
-  background: #111827;
-  border-bottom: 1px solid #1f2937;
-  z-index: 10;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border-bottom: 1px solid var(--glass-border);
+  z-index: 25;
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
-.workflow-select {
-  font-size: 15px;
+.workflow-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.workflow-name-input {
+  font-size: 14px;
   font-weight: 700;
-  background: #1e293b;
-  color: #fff;
-  border: 1px solid #334155;
-  border-radius: 6px;
-  padding: 6px 12px;
+  background: var(--surface-2);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  min-width: 160px;
+  max-width: 240px;
+}
+.workflow-name-input:focus {
+  outline: none;
+  border-color: var(--accent);
 }
 
 .workflow-status-badge {
   font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 12px;
-  background: #374151;
-  color: #9ca3af;
-  margin-left: 8px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
 }
 .workflow-status-badge.is-active {
-  background: #064e3b;
-  color: #34d399;
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success);
 }
 
 .tab-pills {
   display: flex;
-  background: #1e293b;
-  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
   padding: 3px;
 }
 .tab-pill {
   border: none;
   background: transparent;
-  color: #94a3b8;
-  padding: 5px 12px;
+  color: var(--text-muted);
+  padding: 4px 12px;
   font-size: 12px;
   font-weight: 600;
-  border-radius: 4px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 .tab-pill.active {
-  background: #334155;
-  color: #fff;
+  background: var(--surface-3);
+  color: var(--accent-text);
 }
 
 .header-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .btn-execute {
-  background: #f97316 !important;
-  color: white !important;
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
   font-weight: 700 !important;
   border: none !important;
+}
+
+.automations-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.wf-sidebar {
+  width: 270px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border-right: 1px solid var(--glass-border);
+  overflow-y: auto;
+  z-index: 22;
+}
+
+.wf-sidebar-head {
+  display: flex;
+  gap: 6px;
+}
+
+.wf-search {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
+.wf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.wf-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.wf-item:hover {
+  border-color: var(--border-strong);
+}
+.wf-item.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.wf-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wf-item-name {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wf-toggle {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-3);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.wf-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.16s ease;
+}
+.wf-toggle.is-on {
+  background: var(--accent);
+  border-color: transparent;
+}
+.wf-toggle.is-on::after {
+  transform: translateX(14px);
+  background: var(--on-accent);
+}
+
+.wf-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--text-dim);
+}
+.wf-item-actions {
+  display: flex;
+  gap: 4px;
+}
+.wf-mini-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.wf-mini-btn:hover {
+  color: var(--text-strong);
+  border-color: var(--border-strong);
+}
+.wf-mini-btn.is-danger:hover {
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+.wf-empty {
+  color: var(--text-dim);
+  font-size: 12px;
+  text-align: center;
+  padding: 16px 8px;
+}
+
+@media (max-width: 1024px) {
+  .wf-sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(290px, 86vw);
+    box-shadow: var(--elev-3);
+  }
 }
 
 /* Canvas Area */
@@ -946,8 +1547,8 @@ onMounted(() => {
 .canvas-area {
   position: absolute;
   inset: 0;
-  background-color: #0b0f17;
-  background-image: radial-gradient(circle, #1e293b 1px, transparent 1px);
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
   background-size: 24px 24px;
   cursor: grab;
   user-select: none;
@@ -997,26 +1598,29 @@ onMounted(() => {
 /* Nodes */
 .n8n-node {
   position: absolute;
-  width: 200px;
+  width: 204px;
   height: 76px;
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 8px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--border-top);
+  border-radius: var(--radius-card);
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
   pointer-events: all;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--elev-2);
   cursor: move;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .n8n-node:hover {
-  border-color: #64748b;
+  border-color: var(--border-strong);
 }
 .n8n-node.is-selected {
-  border-color: #f97316;
-  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.3), 0 4px 12px rgba(0, 0, 0, 0.6);
+  border-color: var(--accent);
+  box-shadow: var(--glow-accent), var(--elev-2);
 }
 
 .node-icon-box {
@@ -1129,13 +1733,16 @@ onMounted(() => {
   position: absolute;
   top: 0;
   right: 0;
-  width: 320px;
+  width: min(320px, 100%);
   height: 100%;
-  background: #111827;
-  border-left: 1px solid #1f2937;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border-left: 1px solid var(--glass-border);
   padding: 20px;
   overflow-y: auto;
   z-index: 20;
+  box-shadow: var(--elev-3);
 }
 .drawer-head {
   display: flex;
@@ -1194,11 +1801,18 @@ onMounted(() => {
   z-index: 100;
 }
 .catalog-card {
-  width: 620px;
-  background: #111827;
-  border: 1px solid #334155;
-  border-radius: 10px;
-  padding: 24px;
+  width: min(620px, calc(100vw - 24px));
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--border-top);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: var(--elev-3);
+}
+.new-wf-modal {
+  width: min(460px, calc(100vw - 24px));
 }
 .catalog-head {
   display: flex;
@@ -1207,10 +1821,15 @@ onMounted(() => {
 }
 .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   max-height: 480px;
   overflow-y: auto;
+}
+@media (max-width: 640px) {
+  .catalog-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .catalog-item {
   display: flex;
