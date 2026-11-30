@@ -67,6 +67,7 @@ export class QueueController {
   private playback: QueuePlayback | null = null;
   private loopMode: QueueLoopMode = 'off';
   private historyEntries: QueueHistoryEntry[] = [];
+  private playlistYoutubeKey = '';
   private loaded = false;
 
   constructor(deps: QueueControllerDeps) {
@@ -111,6 +112,7 @@ export class QueueController {
       auto_advance: true,
       wrap: this.isLoop(),
       advance_delay_seconds: 5,
+      ...(this.playlistYoutubeKey ? { youtube_key: this.playlistYoutubeKey } : {}),
     };
   }
 
@@ -237,13 +239,14 @@ export class QueueController {
   }
 
   /** Replaces the whole queue; used by "Playlist in die Queue laden" (#94). */
-  replaceAll(channels: string[]): void {
+  replaceAll(channels: string[], youtubeKey?: string): void {
     this.load();
     this.entries = channels
       .map((channel) => channel.trim())
       .filter((channel) => channel.length > 0)
       .slice(0, MAX_QUEUE_ENTRIES)
       .map((channel) => ({ id: randomUUID(), channel }));
+    this.playlistYoutubeKey = youtubeKey?.trim() ?? '';
     this.playback = null;
     this.persist();
   }
@@ -267,6 +270,7 @@ export class QueueController {
   clear(): void {
     this.load();
     this.entries = [];
+    this.playlistYoutubeKey = '';
     this.playback = null;
     this.persist();
   }
@@ -305,6 +309,16 @@ export class QueueController {
 
   indexOfId(id: string): number {
     return this.get().findIndex((entry) => entry.id === id);
+  }
+
+  indexOfChannel(channel: string): number {
+    let target = channel.trim();
+    try {
+      target = this.normalize(channel);
+    } catch {
+      // keep trimmed channel for lookup when normalising fails
+    }
+    return this.get().findIndex((entry) => entry.channel === target);
   }
 
   private normalize(channel: string): string {

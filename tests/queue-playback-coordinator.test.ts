@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { QueuePlaybackCoordinator } from '../src/core/supervisor/queue-playback-coordinator.js';
-import type { QueueController } from '../src/core/supervisor/queue-controller.js';
+import { QUEUE_PLAYLIST_ID, type QueueController } from '../src/core/supervisor/queue-controller.js';
 import type { PlaylistController } from '../src/core/supervisor/playlist-controller.js';
 import type { MediaPlaybackController } from '../src/core/supervisor/media-playback-controller.js';
 import { AsyncLock } from '../src/utils/process.js';
@@ -65,5 +65,65 @@ describe('QueuePlaybackCoordinator', () => {
 
     await coordinator.clear();
     expect(queueMock.clear).toHaveBeenCalled();
+  });
+
+  it('jumps to existing channel in playNow without duplicating and wraps previous on loop all', async () => {
+    const queueEntries: Array<{ id: string; channel: string }> = [
+      { id: '1', channel: 'alpha' },
+      { id: '2', channel: 'bravo' },
+    ];
+    let loopAll = true;
+    const queueMock = {
+      snapshot: vi.fn((_playing: boolean, index: number | null) => ({
+        entries: queueEntries,
+        playing: true,
+        index,
+        loop: loopAll,
+        loop_mode: loopAll ? 'all' : 'off',
+      })),
+      get: vi.fn(() => queueEntries),
+      isLoop: vi.fn(() => loopAll),
+      loopModeValue: vi.fn(() => (loopAll ? 'all' : 'off')),
+      indexOfChannel: vi.fn((ch: string) => queueEntries.findIndex((e) => e.channel === ch)),
+      insertAt: vi.fn((ch: string, idx: number) => {
+        const entry = { id: `id-${queueEntries.length + 1}`, channel: ch };
+        queueEntries.splice(idx, 0, entry);
+        return entry;
+      }),
+    } as unknown as QueueController;
+
+    const playlistMock = {
+      current: { playlist: { id: QUEUE_PLAYLIST_ID }, index: 0 },
+      play: vi.fn(async (_id: string, index = 0) => ({ state: 'live', index })),
+      next: vi.fn(async () => ({ state: 'live' })),
+    } as unknown as PlaylistController;
+
+    const coordinator = new QueuePlaybackCoordinator({
+      queue: queueMock,
+      playlistController: playlistMock,
+      media: {} as MediaPlaybackController,
+      getSinkKey: () => 'test-key',
+      lock: new AsyncLock(),
+      logger: pino({ level: 'silent' }),
+      emitQueue: vi.fn(),
+      stopInternalLocked: vi.fn().mockResolvedValue({}),
+      stop: vi.fn().mockResolvedValue({}),
+      startFileLocked: vi.fn().mockResolvedValue({}),
+    });
+
+    // Jumping to existing entry does not insert a duplicate.
+    await coordinator.playNow('bravo');
+    expect(queueMock.insertAt).not.toHaveBeenCalled();
+    expect(playlistMock.play).toHaveBeenCalledWith(QUEUE_PLAYLIST_ID, 1);
+
+    // Jumping to a new entry inserts right after active index (0 -> 1).
+    await coordinator.playNow('charlie');
+    expect(queueMock.insertAt).toHaveBeenCalledWith('charlie', 1);
+    expect(playlistMock.play).toHaveBeenCalledWith(QUEUE_PLAYLIST_ID, 1);
+
+    // Wrapping previous at index 0 plays the last entry when loop_mode is all.
+    await coordinator.previous();
+    expect(playlistMock.play).toHaveBeenCalledWith(QUEUE_PLAYLIST_ID, queueEntries.length - 1);
+    loopAll = false;
   });
 });

@@ -45,7 +45,12 @@ export async function registerPlaylistRoutes(app: FastifyInstance, ctx: ApiConte
 
   app.post('/api/playlists/:id/play', async (request) => {
     const { id } = request.params as { id: string };
-    return { ok: true, status: await ctx.supervisor.playPlaylist(id) };
+    await ctx.supervisor.queueFromPlaylist(id, 'replace');
+    return {
+      ok: true,
+      status: await ctx.supervisor.queuePlay(0),
+      queue: ctx.supervisor.buildQueueSnapshot(),
+    };
   });
 
   app.post('/api/playlists/:id/tune/:streamerId', async (request) => {

@@ -53,6 +53,7 @@ const {
   refreshStatus,
   refreshStreamers,
   refreshPlaylists,
+  refreshPlayback,
   refreshEarnings: syncEarnings,
   applyQueue,
 } = useStore();
@@ -269,12 +270,16 @@ async function run(
   busy.value = key;
   try {
     const result = await action();
-    await Promise.allSettled([refreshStatus(), refreshStreamers()]);
+    if (result && typeof result === 'object' && 'queue' in result) {
+      const q = (result as { queue?: Parameters<typeof applyQueue>[0] }).queue;
+      if (q) applyQueue(q);
+    }
+    await Promise.allSettled([refreshStatus(), refreshStreamers(), refreshPlayback()]);
     if (successMessage) pushToast(successMessage, 'success');
     return result;
   } catch (error) {
     pushToast(errorMessage(error), 'error');
-    await Promise.allSettled([refreshStatus(), refreshStreamers()]);
+    await Promise.allSettled([refreshStatus(), refreshStreamers(), refreshPlayback()]);
     return undefined;
   } finally {
     busy.value = null;
@@ -315,8 +320,8 @@ async function changeEarningsPeriod(period: EarningsPeriod): Promise<void> {
   }
 }
 
-async function startStreamer(streamer: Streamer): Promise<void> {
-  busy.value = `start:${streamer.id}`;
+async function playStreamerNow(streamer: Streamer): Promise<void> {
+  busy.value = `switch:${streamer.id}`;
   try {
     await runOptimistic({
       patch: {
@@ -324,10 +329,14 @@ async function startStreamer(streamer: Streamer): Promise<void> {
         active_streamer_id: streamer.id,
         active_streamer_name: streamer.name,
       },
-      mutation: () => api.streamers.start(streamer.id),
-      successMessage: `${streamer.name} wird gestartet.`,
+      mutation: async () => {
+        const res = await api.playback.enqueue(streamer.id, 'now');
+        applyQueue(res.queue);
+        return res;
+      },
+      successMessage: `${streamer.name} wird über die Queue gestartet.`,
     });
-    await refreshStreamers();
+    await Promise.allSettled([refreshStreamers(), refreshPlayback()]);
   } finally {
     busy.value = null;
   }
@@ -342,40 +351,28 @@ async function stopStreamer(streamer: Streamer): Promise<void> {
         active_streamer_id: null,
         active_streamer_name: null,
       },
-      mutation: () => api.streamers.stop(streamer.id),
+      mutation: () => api.playback.stop(),
       successMessage: `${streamer.name} wird gestoppt.`,
     });
-    await refreshStreamers();
+    await Promise.allSettled([refreshStreamers(), refreshPlayback()]);
   } finally {
     busy.value = null;
   }
 }
 
-async function switchStreamer(streamer: Streamer): Promise<void> {
-  busy.value = `switch:${streamer.id}`;
-  try {
-    await runOptimistic({
-      patch: {
-        state: 'starting',
-        active_streamer_id: streamer.id,
-        active_streamer_name: streamer.name,
-      },
-      mutation: () => api.streamers.switchTo(streamer.id),
-      successMessage: `${streamer.name} wird gestartet.`,
-    });
-    await refreshStreamers();
-  } finally {
-    busy.value = null;
-  }
-}
-
-/** Appends a streamer to the regie queue (#94). */
-async function queueStreamer(streamer: Streamer): Promise<void> {
+/** Appends or slips a streamer into the regie queue (#94). */
+async function queueStreamer(streamer: Streamer, mode: 'next' | 'end' = 'end'): Promise<void> {
   busy.value = `queue:${streamer.id}`;
   try {
-    const result = await api.playback.enqueue(streamer.id, 'end');
+    const result = await api.playback.enqueue(streamer.id, mode);
     applyQueue(result.queue);
-    pushToast(`„${streamer.name}“ steht jetzt in der Regie-Queue.`, 'success');
+    await refreshPlayback();
+    pushToast(
+      mode === 'next'
+        ? `„${streamer.name}“ kommt als Nächstes in der Regie-Queue.`
+        : `„${streamer.name}“ steht jetzt in der Regie-Queue.`,
+      'success',
+    );
   } catch (error) {
     pushToast(errorMessage(error), 'error');
   } finally {
@@ -389,8 +386,8 @@ async function playSelectedPlaylist(): Promise<void> {
   const playlist = store.playlists.find((entry) => entry.id === id);
   await run(
     'playlist',
-    () => api.playlists.play(id),
-    playlist ? `Playlist „${playlist.name}“ wird abgespielt.` : 'Playlist wird abgespielt.',
+    () => api.playback.queueFromPlaylist(id, 'replace', true),
+    playlist ? `Playlist „${playlist.name}“ wird in der Queue abgespielt.` : 'Playlist wird abgespielt.',
   );
 }
 
@@ -791,29 +788,30 @@ onBeforeUnmount(() => {
                     Stopp
                   </button>
                   <button
-                    v-else-if="status?.active_streamer_id"
-                    type="button"
-                    class="btn btn-primary btn-xs"
-                    :disabled="busy !== null || !streamer.enabled"
-                    @click="switchStreamer(streamer)"
-                  >
-                    Live
-                  </button>
-                  <button
                     v-else
                     type="button"
                     class="btn btn-primary btn-xs"
                     :disabled="busy !== null || !streamer.enabled"
-                    @click="startStreamer(streamer)"
+                    title="Sofort über die Regie-Queue starten"
+                    @click="playStreamerNow(streamer)"
                   >
-                    Start
+                    {{ status?.active_streamer_id ? 'Live' : '▶' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    :disabled="busy !== null"
+                    title="Als Nächstes in die Regie-Queue einreihen"
+                    @click="queueStreamer(streamer, 'next')"
+                  >
+                    + N
                   </button>
                   <button
                     type="button"
                     class="btn btn-ghost btn-xs"
                     :disabled="busy !== null"
                     title="Ans Ende der Regie-Queue hängen"
-                    @click="queueStreamer(streamer)"
+                    @click="queueStreamer(streamer, 'end')"
                   >
                     + Q
                   </button>

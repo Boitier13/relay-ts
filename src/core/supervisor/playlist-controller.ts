@@ -278,7 +278,16 @@ export class PlaylistController {
         const queueKey = playlist.id === QUEUE_PLAYLIST_ID ? this.deps.resolveQueueKey() : '';
         const key = resolveStreamKey(playlist).key || queueKey || resolveStreamKey({}).key;
         tried += 1;
-        if (!file || !key) {
+        if (!file) {
+          index += 1;
+          continue;
+        }
+        if (!key) {
+          if (playlist.id === QUEUE_PLAYLIST_ID) {
+            throw new ValidationError(
+              'Kein YouTube-Stream-Key für die Video-Wiedergabe konfiguriert',
+            );
+          }
           index += 1;
           continue;
         }
@@ -378,8 +387,8 @@ export class PlaylistController {
     if (this.advanceTimer) clearTimeout(this.advanceTimer);
     this.advanceTimer = undefined;
     this.advancePending = false;
-    // Loop "one": restart the current entry instead of advancing.
-    if (this.deps.repeatCurrent?.()) {
+    // Loop "one": restart the current entry on automatic advance; manual next still steps forward.
+    if (reason !== 'manual' && this.deps.repeatCurrent?.()) {
       return this.startEntryLocked(playlist, state.index);
     }
     const nextIndex = state.index + 1;

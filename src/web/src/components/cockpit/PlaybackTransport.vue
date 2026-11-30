@@ -13,7 +13,7 @@ import { useToast } from '@/src/composables/useToast';
 import { formatSeconds } from '@/src/utils/format';
 import type { PlaybackSource } from '@/src/api/types';
 
-const { store, refreshPlayback } = useStore();
+const { store, applyQueue, refreshPlayback, refreshQueue, refreshStatus } = useStore();
 const { pushToast } = useToast();
 
 const busy = ref<string | null>(null);
@@ -22,17 +22,40 @@ const seeking = ref(false);
 
 const playback = computed(() => store.playback);
 const source = computed<PlaybackSource>(() => playback.value?.source ?? 'idle');
-const currentLabel = computed(() => playback.value?.current?.label ?? null);
-const nextLabel = computed(() => playback.value?.next?.label ?? null);
+const hasQueueEntries = computed(() => (store.queue?.entries.length ?? 0) > 0);
+const hasEnabledStreamers = computed(() => store.streamers.some((streamer) => streamer.enabled));
+const currentLabel = computed(() => {
+  if (playback.value?.current?.label) return playback.value.current.label;
+  if (source.value === 'idle' && hasQueueEntries.value) {
+    const first = store.queue?.entries[0];
+    return first ? `Bereit: ${first.label}` : 'Nichts auf Sendung';
+  }
+  return null;
+});
+const nextLabel = computed(() => {
+  if (playback.value?.next?.label) return playback.value.next.label;
+  if (source.value === 'idle' && (store.queue?.entries.length ?? 0) > 1) {
+    return store.queue?.entries[1]?.label ?? null;
+  }
+  return null;
+});
 const isPaused = computed(() => Boolean(playback.value?.paused));
 const isPlaying = computed(() => Boolean(playback.value?.playing));
+const canPlay = computed(
+  () => source.value !== 'idle' || hasQueueEntries.value || hasEnabledStreamers.value,
+);
 const hasDuration = computed(() => (playback.value?.duration_seconds ?? 0) > 0);
 const canStep = computed(() => source.value === 'queue' || source.value === 'playlist');
-const canLoop = computed(() => source.value === 'queue');
+const canLoop = computed(() => source.value === 'queue' || hasQueueEntries.value);
 const canHold = computed(() => source.value === 'queue' || source.value === 'playlist');
 const isHeld = computed(() => Boolean(playback.value?.held));
+const effectiveLoop = computed(() =>
+  source.value === 'queue'
+    ? (playback.value?.loop ?? 'off')
+    : (store.queue?.loop_mode ?? (store.queue?.loop ? 'all' : 'off')),
+);
 const loopLabel = computed(() => {
-  switch (playback.value?.loop) {
+  switch (effectiveLoop.value) {
     case 'all':
       return 'Loop alle';
     case 'one':
@@ -70,8 +93,12 @@ watch(
 async function run(key: string, action: () => Promise<unknown>, message?: string): Promise<void> {
   busy.value = key;
   try {
-    await action();
-    await refreshPlayback();
+    const result = await action();
+    if (result && typeof result === 'object' && 'queue' in result) {
+      const q = (result as { queue?: Parameters<typeof applyQueue>[0] }).queue;
+      if (q) applyQueue(q);
+    }
+    await Promise.allSettled([refreshPlayback(), refreshStatus(), refreshQueue()]);
     if (message) pushToast(message, 'success');
   } catch (error) {
     pushToast(errorMessage(error), 'error');
@@ -107,7 +134,7 @@ function stopPlayback(): void {
 /** Cycles off → all → one → off (#94). */
 function cycleLoop(): void {
   const next =
-    playback.value?.loop === 'off' ? 'all' : playback.value?.loop === 'all' ? 'one' : 'off';
+    effectiveLoop.value === 'off' ? 'all' : effectiveLoop.value === 'all' ? 'one' : 'off';
   const message =
     next === 'all'
       ? 'Loop über alle Einträge.'
@@ -128,6 +155,14 @@ function toggleHold(): void {
 function commitSeek(): void {
   seeking.value = false;
   void run('seek', () => api.playback.seek(seekValue.value));
+}
+
+function nudgeSeek(delta: number): void {
+  const duration = playback.value?.duration_seconds ?? 0;
+  const max = Math.max(0, duration - 0.5);
+  const target = Math.max(0, Math.min(max, Math.round(seekValue.value + delta)));
+  seekValue.value = target;
+  void run('seek', () => api.playback.seek(target));
 }
 </script>
 
@@ -156,7 +191,7 @@ function commitSeek(): void {
       <button
         type="button"
         class="btn btn-primary btn-sm pb-btn pb-play"
-        :disabled="source === 'idle' || busy !== null"
+        :disabled="!canPlay || busy !== null"
         :title="isPaused ? 'Wiedergabe fortsetzen' : isPlaying ? 'Pausieren' : 'Abspielen'"
         :aria-label="isPaused ? 'Wiedergabe fortsetzen' : isPlaying ? 'Pausieren' : 'Abspielen'"
         @click="togglePlay"
@@ -202,8 +237,8 @@ function commitSeek(): void {
         v-if="canLoop"
         type="button"
         class="btn btn-ghost btn-xs"
-        :class="{ 'is-active': playback?.loop !== 'off' }"
-        :aria-pressed="playback?.loop !== 'off'"
+        :class="{ 'is-active': effectiveLoop !== 'off' }"
+        :aria-pressed="effectiveLoop !== 'off'"
         :disabled="busy !== null"
         @click="cycleLoop"
       >
@@ -212,6 +247,15 @@ function commitSeek(): void {
     </div>
 
     <div v-if="hasDuration" class="pb-seek">
+      <button
+        type="button"
+        class="btn btn-ghost btn-xs"
+        :disabled="busy !== null"
+        title="10 Sekunden zurück"
+        @click="nudgeSeek(-10)"
+      >
+        −10s
+      </button>
       <span class="mono">{{ formatSeconds(seekValue) }}</span>
       <input
         v-model.number="seekValue"
@@ -225,6 +269,15 @@ function commitSeek(): void {
         @change="commitSeek"
       />
       <span class="mono">{{ formatSeconds(playback?.duration_seconds ?? 0) }}</span>
+      <button
+        type="button"
+        class="btn btn-ghost btn-xs"
+        :disabled="busy !== null"
+        title="10 Sekunden vor"
+        @click="nudgeSeek(10)"
+      >
+        +10s
+      </button>
     </div>
   </section>
 </template>

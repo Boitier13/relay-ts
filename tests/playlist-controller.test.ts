@@ -26,6 +26,7 @@ function setup(options: {
   channels?: string[];
   wrap?: boolean;
   autoAdvance?: boolean;
+  repeatCurrent?: boolean;
   streamers?: Array<{ id: string; enabled?: boolean; own?: boolean }>;
   failOffline?: string[];
 }) {
@@ -69,6 +70,7 @@ function setup(options: {
     resolvePlaylist: (id) => store.playlist(id) ?? null,
     startScreen: async () => status,
     resolveQueueKey: () => 'queue-key',
+    repeatCurrent: () => Boolean(options.repeatCurrent),
     startStreamer: async (streamer, startOptions) => {
       if (options.failOffline?.includes(streamer.id)) {
         throw new StreamerOfflineError(`@${streamer.id} ist offline`);
@@ -174,5 +176,20 @@ describe('PlaylistController', () => {
     await expect(controller.play('mix')).rejects.toThrow('boom');
     expect(started).toHaveLength(0);
     controller['deps'].startStreamer = original;
+  });
+
+  it('repeats current entry on auto-advance when repeatCurrent is true, while manual next advances', async () => {
+    const { controller, started } = setup({
+      channels: ['file:one.mp4', 'file:two.mp4'],
+      repeatCurrent: true,
+    });
+    await controller.play('mix');
+    expect(started.at(-1)).toEqual({ id: 'file:one.mp4', index: 0 });
+
+    await controller.advanceAfterFile();
+    expect(started.at(-1)).toEqual({ id: 'file:one.mp4', index: 0 });
+
+    await controller.next();
+    expect(started.at(-1)).toEqual({ id: 'file:two.mp4', index: 1 });
   });
 });

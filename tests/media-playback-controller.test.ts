@@ -76,4 +76,27 @@ describe('MediaPlaybackController', () => {
     await new Promise((r) => setTimeout(r, 70));
     expect(resumed).toBe(false);
   });
+
+  it('retains file and position during pauseForScreen and consumes it on resume', () => {
+    const controller = new MediaPlaybackController();
+    controller.start('video.mp4', 25, 120);
+    controller.pauseForScreen();
+
+    expect(controller.isPlaying).toBe(false);
+    expect(controller.file).toBeNull();
+
+    const pausedStatus = controller.status();
+    expect(pausedStatus).not.toBeNull();
+    expect(pausedStatus?.file).toBe('video.mp4');
+    expect(pausedStatus?.duration_seconds).toBe(120);
+    expect(pausedStatus?.position_seconds).toBeGreaterThanOrEqual(25);
+
+    const pausedState = controller.consumePausedState();
+    expect(pausedState?.file).toBe('video.mp4');
+    expect(pausedState?.durationSeconds).toBe(120);
+    expect(pausedState?.positionSeconds).toBeGreaterThanOrEqual(25);
+
+    expect(controller.status()).toBeNull();
+    expect(controller.consumePausedState()).toBeNull();
+  });
 });

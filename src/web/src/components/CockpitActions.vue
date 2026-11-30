@@ -52,11 +52,7 @@ const ICONS: Record<string, string> = {
 };
 
 const entries = computed<Entry[]>(() => {
-  const start = actions.value.find((action) => action.id === 'stream.start');
-  // "Start" only appears while the cockpit is idle, otherwise it would always be
-  // disabled and just add noise.
-  const order = start && isEnabled(start) ? ['stream.start', ...BASE_ORDER] : BASE_ORDER;
-  return order
+  return BASE_ORDER
     .map((id) => {
       const action = actions.value.find((entry) => entry.id === id);
       if (!action) return null;

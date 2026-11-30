@@ -325,6 +325,7 @@ export interface QueueSnapshot {
   playing: boolean;
   index: number | null;
   loop?: boolean;
+  loop_mode?: PlaybackLoop;
 }
 
 export interface EarningsRates {

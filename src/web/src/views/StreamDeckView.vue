@@ -3,7 +3,13 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { api, errorMessage } from '@/src/api/client';
 import type { OverlayScene, Streamer } from '@/src/api/types';
-import { refreshStatus, refreshStreamers, useStore } from '@/src/composables/useStore';
+import {
+  refreshPlayback,
+  refreshQueue,
+  refreshStatus,
+  refreshStreamers,
+  useStore,
+} from '@/src/composables/useStore';
 import { useToast } from '@/src/composables/useToast';
 import { useWakeLock } from '@/src/composables/useWakeLock';
 import { formatUptime, stateLabel, stateTone } from '@/src/utils/format';
@@ -128,11 +134,21 @@ async function run(key: string, action: () => Promise<unknown>, message: string)
   busy.value = key;
   try {
     await action();
-    await Promise.allSettled([refreshStatus(), refreshStreamers()]);
+    await Promise.allSettled([
+      refreshStatus(),
+      refreshStreamers(),
+      refreshPlayback(),
+      refreshQueue(),
+    ]);
     pushToast(message, 'success');
   } catch (error) {
     pushToast(errorMessage(error), 'error');
-    await Promise.allSettled([refreshStatus(), refreshStreamers()]);
+    await Promise.allSettled([
+      refreshStatus(),
+      refreshStreamers(),
+      refreshPlayback(),
+      refreshQueue(),
+    ]);
   } finally {
     busy.value = null;
   }
@@ -140,34 +156,37 @@ async function run(key: string, action: () => Promise<unknown>, message: string)
 
 async function startGlobal(): Promise<void> {
   if (!canStart.value) return;
+  const queueEntries = store.queue?.entries ?? [];
+  if (queueEntries.length > 0) {
+    await run('start', () => api.playback.play(), 'Wiedergabe gestartet.');
+    return;
+  }
   const candidate = startCandidate.value;
   if (!candidate) {
     pushToast('Kein aktivierter Streamer vorhanden.', 'error');
     return;
   }
-  await run('start', () => api.streamers.start(candidate.id), `${candidate.name} wird gestartet.`);
+  await run(
+    'start',
+    () => api.playback.enqueue(candidate.id, 'now'),
+    `${candidate.name} wird gestartet.`,
+  );
 }
 
 async function stopGlobal(): Promise<void> {
-  const id = activeId.value;
-  if (id) {
-    await run('stop', () => api.streamers.stop(id), 'Stream wird gestoppt.');
+  if (!canStop.value) {
+    pushToast('Es läuft aktuell kein Stream.', 'error');
     return;
   }
-  if (manualScreen.value) {
-    await run('screen-stop', () => api.screens.stop(), 'Screen beendet.');
-    return;
-  }
-  pushToast('Es läuft aktuell kein Stream.', 'error');
+  await run('stop', () => api.playback.stop(), 'Wiedergabe wird gestoppt.');
 }
 
 async function togglePause(): Promise<void> {
-  const shouldStop = isPaused.value && manualScreen.value !== 'startup';
-  await run(
-    shouldStop ? 'screen-stop' : 'pause',
-    () => (shouldStop ? api.screens.stop() : api.screens.show('pause')),
-    shouldStop ? 'Pausenscreen beendet.' : 'Pausenscreen aktiviert.',
-  );
+  if (isPaused.value) {
+    await run('pause', () => api.playback.resume(), 'Wiedergabe fortgesetzt.');
+    return;
+  }
+  await run('pause', () => api.playback.pause(), 'Pausenscreen aktiviert.');
 }
 
 async function toggleStartup(): Promise<void> {
@@ -213,17 +232,17 @@ async function switchTo(streamer: Streamer): Promise<void> {
   const switching = Boolean(activeId.value);
   await run(
     `switch:${streamer.id}`,
-    () => (switching ? api.streamers.switchTo(streamer.id) : api.streamers.start(streamer.id)),
+    () => api.playback.enqueue(streamer.id, 'now'),
     switching ? `Wechsel zu ${streamer.name}.` : `${streamer.name} wird gestartet.`,
   );
 }
 
 async function playlistNext(): Promise<void> {
-  await run('next', () => api.playlists.next(), 'Nächster Kanal.');
+  await run('next', () => api.playback.next(), 'Nächster Eintrag.');
 }
 
 async function playlistPrevious(): Promise<void> {
-  await run('previous', () => api.playlists.previous(), 'Vorheriger Kanal.');
+  await run('previous', () => api.playback.previous(), 'Vorheriger Eintrag.');
 }
 
 async function toggleFullscreen(): Promise<void> {

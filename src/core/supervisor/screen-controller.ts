@@ -55,6 +55,12 @@ export interface ScreenPlaybackDeps {
   overlays: OverlayManager;
   overlayRuntime: OverlayRuntime;
   queue: QueueController;
+  media?: {
+    isPlaying: boolean;
+    pauseForScreen(): void;
+    persistProgress(queue: QueueController, playlistId?: string): void;
+  };
+  getActivePlaylistId?: () => string | undefined;
   store: StreamerStore;
   logger: Logger;
   registerSecret: (secret: string) => void;
@@ -98,8 +104,11 @@ export class ScreenPlaybackController {
     this.deps.pauseController.clearPauseLimit();
     this.deps.sourceSession.clearReconnectTimer();
     this.deps.sinkController.clearStartTimer();
+    if (this.deps.media?.isPlaying) {
+      this.deps.media.persistProgress(this.deps.queue, this.deps.getActivePlaylistId?.());
+      this.deps.media.pauseForScreen();
+    }
     await this.deps.stopSourceAndChat();
-    this.deps.queue.clearPlayback();
 
     let pendingSink: {
       key: string;
@@ -108,7 +117,7 @@ export class ScreenPlaybackController {
       input?: SinkOverlayInput;
     } | null = null;
 
-    if (activeStreamer && this.deps.sinkController.key) {
+    if (this.deps.sinkController.key && (activeStreamer || this.deps.sinkController.running)) {
       if (!this.deps.sinkController.running) {
         this.deps.buffer.reset();
         this.deps.sourceSession.resetTimeline();

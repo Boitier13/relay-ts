@@ -365,12 +365,24 @@ async function handleActivate(streamer: Streamer): Promise<void> {
   }
 }
 
-async function handleQueue(hit: DiscoveryHit): Promise<void> {
+async function handleQueue(
+  hit: DiscoveryHit,
+  mode: 'now' | 'next' | 'end' = 'next',
+): Promise<void> {
   actionBusy.value = `queue:${hit.handle}`;
   try {
-    await api.discovery.queue(hit.handle, 'next');
-    await useStore().refreshStreamers();
-    pushToast(`„${hit.display_name}“ ist das nächste Ziel in der Regie-Queue.`, 'success');
+    const res = await api.discovery.queue(hit.handle, mode);
+    const { applyQueue, refreshStreamers, refreshPlayback, refreshStatus } = useStore();
+    if (res.queue) applyQueue(res.queue);
+    await Promise.allSettled([refreshStreamers(), refreshPlayback(), refreshStatus()]);
+    pushToast(
+      mode === 'now'
+        ? `„${hit.display_name}“ wird jetzt über die Regie-Queue abgespielt.`
+        : mode === 'end'
+          ? `„${hit.display_name}“ steht am Ende der Regie-Queue.`
+          : `„${hit.display_name}“ ist das nächste Ziel in der Regie-Queue.`,
+      'success',
+    );
   } catch (err) {
     pushToast(`Queue-Einreihen fehlgeschlagen: ${errorMessage(err)}`, 'error');
   } finally {
@@ -381,9 +393,10 @@ async function handleQueue(hit: DiscoveryHit): Promise<void> {
 async function handleSwitch(hit: DiscoveryHit): Promise<void> {
   actionBusy.value = `switch:${hit.handle}`;
   try {
-    await api.discovery.switch(hit.handle);
-    const { refreshStreamers, refreshStatus } = useStore();
-    await Promise.all([refreshStreamers(), refreshStatus()]);
+    const res = await api.discovery.queue(hit.handle, 'now');
+    const { applyQueue, refreshStreamers, refreshPlayback, refreshStatus } = useStore();
+    if (res.queue) applyQueue(res.queue);
+    await Promise.allSettled([refreshStreamers(), refreshPlayback(), refreshStatus()]);
     pushToast(`Restream auf „${hit.display_name}“ gestartet.`, 'success');
   } catch (err) {
     pushToast(`Umschalten fehlgeschlagen: ${errorMessage(err)}`, 'error');

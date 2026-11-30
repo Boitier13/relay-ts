@@ -57,6 +57,13 @@ describe('Playback API routes', () => {
       queuePrevious: vi.fn(async () => ({ state: 'live' })),
       queueSetLoop: vi.fn(async () => ({ entries: [], playing: true, index: 0, loop: true })),
       queueSetLoopMode: vi.fn(async () => ({ entries: [], playing: true, index: 0, loop_mode: 'all' })),
+      queueFromPlaylist: vi.fn(async () => ({
+        entries: [{ id: 'e1', channel: 'alpha', kind: 'streamer', label: 'Alpha', duration_seconds: null }],
+        playing: false,
+        index: null,
+        loop: false,
+      })),
+      buildQueueSnapshot: vi.fn(() => ({ entries: [], playing: false, index: null, loop: false })),
       queuePlayNow: vi.fn(async () => ({ state: 'live' })),
       showScreen: vi.fn(async () => ({ state: 'paused' })),
       hideScreen: vi.fn(async () => ({ state: 'live' })),
@@ -208,5 +215,31 @@ describe('Playback API routes', () => {
     });
     expect(ok.statusCode).toBe(200);
     expect(supervisor.queuePlayNow).toHaveBeenCalledWith('bravo');
+  });
+
+  it('POST /api/playback/queue-from-playlist optionally starts queue playback', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/playback/queue-from-playlist',
+      headers: auth,
+      payload: { playlist_id: 'mix', mode: 'replace', play: true },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(supervisor.queueFromPlaylist).toHaveBeenCalledWith('mix', 'replace');
+    expect(supervisor.queuePlay).toHaveBeenCalledWith(0);
+    expect(res.json()).toMatchObject({ ok: true, status: { state: 'live' } });
+  });
+
+  it('POST /api/playback/seek accepts both queue and playlist sources when duration is present', async () => {
+    const app2 = app as unknown as { __setState: (next: PlaybackState) => void };
+    app2.__setState(state({ source: 'playlist', duration_seconds: 100 }));
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/playback/seek',
+      headers: auth,
+      payload: { seconds: 25 },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(supervisor.seekActiveVideo).toHaveBeenCalledWith(25);
   });
 });

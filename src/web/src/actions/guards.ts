@@ -22,6 +22,8 @@ export function canStop(status: StatusPayload | null): boolean {
   if (status.state === 'stopping') return false;
   return (
     Boolean(status.active_streamer_id) ||
+    Boolean(status.media) ||
+    Boolean(status.active_playlist) ||
     status.manual_screen !== null ||
     status.state === 'starting' ||
     status.state === 'reconnecting'
@@ -58,6 +60,11 @@ export function nextSwitchCandidate(
 
 /** Reason why "Umschalten" is blocked, or null when it can run. */
 export function switchReason(ctx: ActionContext): string | null {
-  if (!ctx.status?.active_streamer_id) return 'Kein aktiver Streamer';
+  const hasPlayback =
+    Boolean(ctx.status?.active_streamer_id) ||
+    Boolean(ctx.status?.media) ||
+    Boolean(ctx.status?.active_playlist) ||
+    ctx.status?.manual_screen !== null;
+  if (!hasPlayback) return 'Kein aktiver Stream';
   return nextSwitchCandidate(ctx.status, ctx.streamers) ? null : 'Kein weiterer Live-Streamer';
 }

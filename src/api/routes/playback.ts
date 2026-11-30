@@ -16,6 +16,7 @@ const EnqueueBodySchema = z.object({
 const FromPlaylistBodySchema = z.object({
   playlist_id: z.string().min(1).max(120),
   mode: z.enum(['replace', 'append']).optional().default('replace'),
+  play: z.boolean().optional().default(false),
 });
 
 const LoopBodySchema = z.object({
@@ -35,6 +36,9 @@ export async function registerPlaybackRoutes(app: FastifyInstance, ctx: ApiConte
 
   app.post('/api/playback/play', async () => {
     const state = supervisor().buildPlaybackState();
+    if (state.paused) {
+      return { ok: true, status: await supervisor().resumePlayback() };
+    }
     if (state.source === 'queue') {
       const index = state.queue_index ?? 0;
       return { ok: true, status: await supervisor().queuePlay(index) };
@@ -47,6 +51,17 @@ export async function registerPlaybackRoutes(app: FastifyInstance, ctx: ApiConte
     const queue = supervisor().buildQueueSnapshot();
     if (queue.entries.length > 0) {
       return { ok: true, status: await supervisor().queuePlay(queue.index ?? 0) };
+    }
+    const enabled = (supervisor().streamersView?.() ?? [])
+      .filter((streamer) => streamer.enabled)
+      .sort((a, b) => a.priority - b.priority);
+    const candidate =
+      enabled.find((s) => s.preferred && s.status.online === true) ??
+      enabled.find((s) => s.status.online === true) ??
+      enabled.find((s) => s.preferred) ??
+      enabled[0];
+    if (candidate) {
+      return { ok: true, status: await supervisor().queuePlayNow(candidate.id) };
     }
     throw new ValidationError('Es ist nichts abspielbar');
   });
@@ -103,7 +118,7 @@ export async function registerPlaybackRoutes(app: FastifyInstance, ctx: ApiConte
       );
     }
     const state = supervisor().buildPlaybackState();
-    if (state.source !== 'queue' || state.duration_seconds === null) {
+    if ((state.source !== 'queue' && state.source !== 'playlist') || state.duration_seconds === null) {
       throw new ValidationError('Seek ist nur für lokale Videos verfügbar');
     }
     const position = Math.min(parsed.data.seconds, Math.max(0, state.duration_seconds - 1));
@@ -143,6 +158,15 @@ export async function registerPlaybackRoutes(app: FastifyInstance, ctx: ApiConte
       );
     }
     const queue = await supervisor().queueFromPlaylist(parsed.data.playlist_id, parsed.data.mode);
+    if (parsed.data.play && queue.entries.length > 0) {
+      const status = await supervisor().queuePlay(0);
+      return {
+        ok: true,
+        queue: supervisor().buildQueueSnapshot(),
+        state: supervisor().buildPlaybackState(),
+        status,
+      };
+    }
     return { ok: true, queue, state: supervisor().buildPlaybackState() };
   });
 

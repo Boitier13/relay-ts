@@ -418,6 +418,8 @@ export async function createSupervisorSubsystems(
     overlays,
     overlayRuntime,
     queue: host.queue,
+    media: host.media,
+    getActivePlaylistId: () => host.playlistController.current?.playlist.id,
     store: host.deps.store,
     logger,
     registerSecret: (s) => host.deps.registerSecret(s),

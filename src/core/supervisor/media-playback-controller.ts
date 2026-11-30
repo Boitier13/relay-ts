@@ -12,6 +12,11 @@ export class MediaPlaybackController {
   private activeMediaOffset = 0;
   private activeMediaStartedAt: number | null = null;
   private activeMediaDuration: number | null = null;
+  private pausedMedia: {
+    file: string;
+    positionSeconds: number;
+    durationSeconds: number | null;
+  } | null = null;
   private resumeTimer?: NodeJS.Timeout;
 
   get file(): string | null {
@@ -31,6 +36,7 @@ export class MediaPlaybackController {
   }
 
   start(file: string, offset: number, duration: number | null): void {
+    this.pausedMedia = null;
     this.activeMediaFile = file;
     this.activeMediaOffset = offset;
     this.activeMediaDuration = duration;
@@ -44,6 +50,39 @@ export class MediaPlaybackController {
     this.activeMediaDuration = null;
   }
 
+  pauseForScreen(): void {
+    if (this.activeMediaFile !== null) {
+      this.pausedMedia = {
+        file: this.activeMediaFile,
+        positionSeconds: this.currentPosition(),
+        durationSeconds: this.activeMediaDuration,
+      };
+    }
+    this.stop();
+  }
+
+  getPausedState(): {
+    file: string;
+    positionSeconds: number;
+    durationSeconds: number | null;
+  } | null {
+    return this.pausedMedia ? { ...this.pausedMedia } : null;
+  }
+
+  consumePausedState(): {
+    file: string;
+    positionSeconds: number;
+    durationSeconds: number | null;
+  } | null {
+    const state = this.getPausedState();
+    this.pausedMedia = null;
+    return state;
+  }
+
+  clearPausedState(): void {
+    this.pausedMedia = null;
+  }
+
   currentPosition(): number {
     if (!this.activeMediaDuration) return 0;
     const elapsed =
@@ -54,7 +93,16 @@ export class MediaPlaybackController {
   }
 
   status(): { file: string; duration_seconds: number; position_seconds: number } | null {
-    if (!this.activeMediaFile || !this.activeMediaDuration) return null;
+    if (!this.activeMediaFile || !this.activeMediaDuration) {
+      if (this.pausedMedia && this.pausedMedia.durationSeconds) {
+        return {
+          file: this.pausedMedia.file,
+          duration_seconds: this.pausedMedia.durationSeconds,
+          position_seconds: this.pausedMedia.positionSeconds,
+        };
+      }
+      return null;
+    }
     return {
       file: this.activeMediaFile,
       duration_seconds: this.activeMediaDuration,

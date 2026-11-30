@@ -69,6 +69,7 @@ import { PauseController } from './pause-controller.js';
 import { SourceSession } from './source-session.js';
 import {
   PlaylistController,
+  type PlaylistRunState,
   type PlaylistStartOptions,
 } from './playlist-controller.js';
 import { probeMediaFile } from '../media/media-files.js';
@@ -561,7 +562,23 @@ export class Supervisor {
       if (!streamer.enabled) {
         throw new ValidationError(`Streamer "${id}" ist deaktiviert`);
       }
-      return this.startStreamerLocked(streamer, { allowOfflineWait: true });
+      const active = this.playlistController.current;
+      const isQueue = active?.playlist.id === QUEUE_PLAYLIST_ID;
+      let queuePlaylist: PlaylistRunState | undefined;
+      if (isQueue || this.queue.get().length > 0) {
+        let idx = this.queue.indexOfChannel(streamer.id);
+        if (idx < 0) {
+          idx = isQueue && active ? active.index + 1 : 0;
+          this.queue.insertAt(streamer.id, idx);
+        }
+        queuePlaylist = { playlist: this.queue.playlist(), index: idx };
+        this.queue.recordHistory(streamer.id);
+        this.emitQueue();
+      }
+      return this.startStreamerLocked(streamer, {
+        allowOfflineWait: true,
+        playlist: queuePlaylist,
+      });
     });
   }
 
@@ -589,31 +606,64 @@ export class Supervisor {
     const seekSeconds = Math.max(0, options.seekSeconds ?? 0);
     this.sinkController.clearStartTimer();
     const probe = await probeMediaFile(this.deps.config.media.ffmpegBin, path);
+    const { synthetic, resolved } = this.media.buildSyntheticStreamerAndResolved(
+      file,
+      path,
+      probe.isH264,
+      probe.height,
+    );
+    this.overlayRuntime.setStreamer(synthetic);
+
+    const previousKey = this.sinkController.key;
     const prepared = this.overlays.prepare();
+    const candidateEngine = this.overlayRuntime.createEngine();
+    const logoEngine = this.overlayRuntime.createLogoEngine();
     const filters = [...prepared.filters];
     this.media.start(file, seekSeconds, probe.duration);
-    const countdown = this.media.prepareCountdownFilter(
-      this.settings,
-      prepared.fontFile,
-      seekSeconds,
-    );
-    if (countdown) filters.push(countdown);
-    const logoEngine = this.overlayRuntime.createLogoEngine();
-    const signature = this.overlayRuntime.signature(filters, undefined, logoEngine);
+    if (!candidateEngine && !this.sinkController.running) {
+      const countdown = this.media.prepareCountdownFilter(
+        this.settings,
+        prepared.fontFile,
+        seekSeconds,
+      );
+      if (countdown) filters.push(countdown);
+    }
+    const overlayInput = candidateEngine?.panel;
+    const logoInput = logoEngine?.panel;
+    const signature = this.overlayRuntime.signature(filters, candidateEngine, logoEngine);
+    const reusable =
+      this.sinkController.running &&
+      previousKey === options.key &&
+      this.sinkController.signature === signature;
+    const offset = reusable ? this.sourceSession.nextOffset() : 0;
+
     await this.stopSourceAndChatLocked();
-    if (this.sinkController.running) await this.stopSinkLocked();
-    this.buffer.reset();
-    this.sourceSession.resetTimeline();
-    this.overlayRuntime.stopEngine();
-    this.overlayRuntime.replaceEngine(undefined, logoEngine);
-    this.overlayRuntime.resetMessages();
+    this.media.start(file, seekSeconds, probe.duration);
+
+    if (!reusable) {
+      this.buffer.reset();
+      this.sourceSession.resetTimeline();
+      if (previousKey && previousKey !== options.key) this.sinkController.notifyStopped(previousKey);
+      if (this.sinkController.running) await this.stopSinkLocked();
+      this.overlayRuntime.replaceEngine(candidateEngine, logoEngine);
+    } else if (
+      (!this.overlayRuntime.engine && candidateEngine) ||
+      (!this.overlayRuntime.logo && logoEngine)
+    ) {
+      this.overlayRuntime.adoptEngine(
+        candidateEngine,
+        logoEngine,
+        this.sinkController.overlayStream(),
+        this.sinkController.logoStream(),
+      );
+    }
     this.applyConfiguredDelay();
 
     this.activeStreamer = null;
     this.sinkController.key = options.key;
     this.sinkController.filters = filters;
-    this.sinkController.overlayInput = undefined;
-    this.sinkController.logoInput = logoEngine?.panel;
+    this.sinkController.overlayInput = overlayInput;
+    this.sinkController.logoInput = logoInput;
     this.sinkController.signature = signature;
     this.startedAt = new Date();
     this.activeTitle = file;
@@ -623,15 +673,10 @@ export class Supervisor {
     this.sourceSession.resetReconnectAttempts();
     this.forceReencodeNext = false;
 
-    const { synthetic, resolved } = this.media.buildSyntheticStreamerAndResolved(
-      file,
-      path,
-      probe.isH264,
-      probe.height,
-    );
-    const offset = 0;
-    this.sourceSession.start(synthetic, resolved, false, offset, seekSeconds);
-    this.startSinkOrPrefillLocked(options.key, filters, signature, undefined, logoEngine?.panel);
+    this.sourceSession.start(synthetic, resolved, this.reencodeSource(reusable), offset, seekSeconds);
+    if (!reusable) {
+      this.startSinkOrPrefillLocked(options.key, filters, signature, overlayInput, logoInput);
+    }
     this.sourceSession.markProducerStarted(offset);
     this.markSinkGrace();
     this.earnings.setActive();
@@ -642,7 +687,10 @@ export class Supervisor {
     this.transitionTo('live');
     this.media.persistProgress(this.queue, options.playlist.playlist.id);
     this.emitAll();
-    this.deps.logger.info({ file, playlist: options.playlist.playlist.id }, 'Lokales Video gestartet');
+    this.deps.logger.info(
+      { file, playlist: options.playlist.playlist.id, reusedSink: reusable },
+      'Lokales Video gestartet',
+    );
     return this.buildStatus();
   }
 
@@ -722,6 +770,7 @@ export class Supervisor {
     this.overlays.clear();
     this.overlayRuntime.resetMessages();
     this.activeStreamer = null;
+    this.media.clearPausedState();
     this.media.stop();
     this.playlistController.detach();
     this.autoSwitch.clearReturnTarget();
@@ -809,8 +858,42 @@ export class Supervisor {
 
   async hideScreen(): Promise<StatusSnapshot> {
     return this.lock.run(async () => {
+      const pausedMedia = this.media.consumePausedState();
+      if (pausedMedia && this.state === 'paused') {
+        this.pauseController.manualScreen = null;
+        this.pauseController.pauseReason = null;
+        this.pauseController.clearPauseLimit();
+        this.pauseController.clearStartupTimer();
+        const channel = `file:${pausedMedia.file}`;
+        const existingIndex = this.queue.indexOfChannel(channel);
+        const current =
+          this.playlistController.current ??
+          ({
+            playlist: this.queue.playlist(),
+            index: Math.max(0, existingIndex),
+          } satisfies PlaylistRunState);
+        const key = this.sinkController.key || this.resolveQueueKey();
+        if (key) {
+          return this.startFileLocked(pausedMedia.file, {
+            key,
+            playlist: current,
+            seekSeconds: pausedMedia.positionSeconds,
+          });
+        }
+      }
       const streamer = this.activeStreamer;
       if (!streamer) {
+        if (this.playlistController.current && this.state === 'paused') {
+          const current = this.playlistController.current;
+          const activeChannel = current.playlist.channels[current.index];
+          this.pauseController.manualScreen = null;
+          this.pauseController.pauseReason = null;
+          this.pauseController.clearPauseLimit();
+          this.pauseController.clearStartupTimer();
+          if (activeChannel && !activeChannel.startsWith('screen:')) {
+            return this.playlistController.play(current.playlist.id, current.index);
+          }
+        }
         if (!this.pauseController.manualScreen) return this.buildStatus();
         this.deps.logger.info({ screen: this.pauseController.manualScreen }, 'Manueller Screen beendet');
         return this.stopInternalLocked();
@@ -912,7 +995,10 @@ export class Supervisor {
     if (playlistId === QUEUE_PLAYLIST_ID) {
       throw new ValidationError('Die Regie-Queue kann nicht in sich selbst geladen werden');
     }
-    return this.queueCoordinator.loadFromPlaylist(playlist.channels, mode);
+    return this.queueCoordinator.loadFromPlaylist(playlist.channels, mode, {
+      wrap: playlist.wrap,
+      youtubeKey: playlist.youtube_key,
+    });
   }
 
   async queueClear(): Promise<QueueSnapshot> {

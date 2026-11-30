@@ -941,10 +941,10 @@ export const api = {
         '/api/playback/enqueue',
         { method: 'POST', body: { channel, mode } },
       ),
-    queueFromPlaylist: (playlistId: string, mode: 'replace' | 'append' = 'replace') =>
-      request<{ ok: true; queue: QueueSnapshot; state: PlaybackState }>(
+    queueFromPlaylist: (playlistId: string, mode: 'replace' | 'append' = 'replace', play = false) =>
+      request<{ ok: true; queue: QueueSnapshot; state: PlaybackState; status?: StatusPayload }>(
         '/api/playback/queue-from-playlist',
-        { method: 'POST', body: { playlist_id: playlistId, mode } },
+        { method: 'POST', body: { playlist_id: playlistId, mode, play } },
       ),
   },
 

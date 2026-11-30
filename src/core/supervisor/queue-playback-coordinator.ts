@@ -130,8 +130,15 @@ export class QueuePlaybackCoordinator {
     if (this.deps.playlistController.current?.playlist.id !== QUEUE_PLAYLIST_ID) {
       throw new ValidationError('Die Regie-Queue ist nicht aktiv');
     }
+    const entries = this.deps.queue.get();
     const index = this.buildSnapshot().index ?? 0;
     if (index <= 0) {
+      if (this.deps.queue.isLoop() && entries.length > 0) {
+        return this.play(entries.length - 1);
+      }
+      if (this.deps.queue.loopModeValue() === 'one' && entries.length > 0) {
+        return this.play(0);
+      }
       throw new ValidationError('Kein vorheriger Eintrag in der Regie-Queue');
     }
     return this.play(index - 1);
@@ -166,26 +173,34 @@ export class QueuePlaybackCoordinator {
   async loadFromPlaylist(
     channels: string[],
     mode: 'replace' | 'append',
+    options?: { wrap?: boolean; youtubeKey?: string },
   ): Promise<QueueSnapshot> {
     return this.deps.lock.run(async () => {
-      if (mode === 'replace') this.deps.queue.replaceAll(channels);
-      else this.deps.queue.appendMany(channels);
+      if (mode === 'replace') {
+        this.deps.queue.replaceAll(channels, options?.youtubeKey);
+        if (options?.wrap !== undefined) {
+          this.deps.queue.setLoopMode(options.wrap ? 'all' : 'off');
+        }
+      } else {
+        this.deps.queue.appendMany(channels);
+      }
       this.deps.emitQueue();
       return this.buildSnapshot();
     });
   }
 
   async playNow(channel: string): Promise<StatusSnapshot> {
+    const existingIndex = this.deps.queue.indexOfChannel(channel);
+    if (existingIndex >= 0) {
+      this.deps.emitQueue();
+      return this.deps.playlistController.play(QUEUE_PLAYLIST_ID, existingIndex);
+    }
     const active = this.deps.playlistController.current;
     const isQueue = active?.playlist.id === QUEUE_PLAYLIST_ID;
-    if (isQueue && active) {
-      this.deps.queue.insertAt(channel, active.index + 1);
-      this.deps.emitQueue();
-      return this.deps.playlistController.next();
-    }
-    this.deps.queue.insertAt(channel, 0);
+    const targetIndex = isQueue && active ? active.index + 1 : 0;
+    this.deps.queue.insertAt(channel, targetIndex);
     this.deps.emitQueue();
-    return this.deps.playlistController.play(QUEUE_PLAYLIST_ID, 0);
+    return this.deps.playlistController.play(QUEUE_PLAYLIST_ID, targetIndex);
   }
 
   async seekActiveVideo(seconds: number): Promise<StatusSnapshot> {

@@ -13,7 +13,7 @@ import { confirmAction } from '@/src/composables/useConfirm';
 import { useStore } from '@/src/composables/useStore';
 import { useToast } from '@/src/composables/useToast';
 
-const { store, applyQueue } = useStore();
+const { store, applyQueue, refreshPlayback, refreshStatus } = useStore();
 const { pushToast } = useToast();
 
 const media = ref<MediaFile[]>([]);
@@ -37,9 +37,6 @@ const entries = computed(() => queue.value?.entries ?? []);
 const activeIndex = computed(() => queue.value?.index ?? null);
 const loopEnabled = computed(() => Boolean(queue.value?.loop));
 const enabledStreamers = computed(() => store.streamers.filter((streamer) => streamer.enabled));
-const activeMedia = computed(() => store.status?.media ?? null);
-const seekValue = ref(0);
-const seeking = ref(false);
 
 /** Streamer state for a queue entry (#94). */
 function entryStreamer(entry: QueueViewEntry): Streamer | undefined {
@@ -67,14 +64,6 @@ const mediaDurations = computed(() => {
   }
   return map;
 });
-
-watch(
-  activeMedia,
-  (next) => {
-    if (next && !seeking.value) seekValue.value = Math.round(next.position_seconds);
-  },
-  { immediate: true },
-);
 
 function formatClock(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
@@ -116,18 +105,6 @@ async function saveDurationEdit(id: string): Promise<void> {
   await run(() => api.queue.updateEntry(id, value));
 }
 
-function seekTo(seconds: number): void {
-  seeking.value = false;
-  void run(() => api.queue.seek(Math.max(0, Math.round(seconds))));
-}
-
-function nudge(delta: number): void {
-  const duration = activeMedia.value?.duration_seconds ?? 0;
-  const target = Math.max(0, Math.min(Math.max(0, duration - 0.5), seekValue.value + delta));
-  seekValue.value = Math.max(0, Math.round(target));
-  seekTo(target);
-}
-
 const KIND_LABELS: Record<QueueEntryKind, string> = {
   file: 'Video',
   streamer: 'Stream',
@@ -154,11 +131,13 @@ async function loadMedia(): Promise<void> {
   }
 }
 
-async function run(action: () => Promise<{ queue: QueueSnapshot }>): Promise<void> {
+async function run(action: () => Promise<{ queue?: QueueSnapshot }>): Promise<void> {
   if (busy.value) return;
   busy.value = true;
   try {
-    applyQueue((await action()).queue);
+    const res = await action();
+    if (res.queue) applyQueue(res.queue);
+    await Promise.allSettled([refreshPlayback(), refreshStatus()]);
   } catch (error) {
     pushToast(errorMessage(error), 'error');
   } finally {
@@ -166,20 +145,33 @@ async function run(action: () => Promise<{ queue: QueueSnapshot }>): Promise<voi
   }
 }
 
-function addMedia(): void {
-  if (selectedMedia.value) void run(() => api.queue.add(`file:${selectedMedia.value}`));
+function enqueueEntry(channel: string, mode: 'now' | 'next' | 'end', toast?: string): void {
+  void (async () => {
+    if (busy.value) return;
+    busy.value = true;
+    try {
+      const res = await api.playback.enqueue(channel, mode);
+      applyQueue(res.queue);
+      await Promise.allSettled([refreshPlayback(), refreshStatus()]);
+      if (toast) pushToast(toast, 'success');
+    } catch (error) {
+      pushToast(errorMessage(error), 'error');
+    } finally {
+      busy.value = false;
+    }
+  })();
 }
 
-function playNowMedia(): void {
-  if (selectedMedia.value) void run(() => api.queue.now(`file:${selectedMedia.value}`));
+function addMedia(mode: 'now' | 'next' | 'end' = 'end'): void {
+  if (selectedMedia.value) enqueueEntry(`file:${selectedMedia.value}`, mode);
 }
 
-function addStreamer(): void {
-  if (selectedStreamer.value) void run(() => api.queue.add(selectedStreamer.value));
+function addStreamer(mode: 'now' | 'next' | 'end' = 'end'): void {
+  if (selectedStreamer.value) enqueueEntry(selectedStreamer.value, mode);
 }
 
-function addScreen(): void {
-  void run(() => api.queue.add(`screen:${selectedScreen.value}`));
+function addScreen(mode: 'now' | 'end' = 'end'): void {
+  enqueueEntry(`screen:${selectedScreen.value}`, mode);
 }
 
 function remove(id: string): void {
@@ -190,34 +182,32 @@ function duplicate(id: string): void {
   void run(() => api.queue.duplicate(id));
 }
 
-/** Copies a playlist into the queue (#94). */
-function enqueueHistory(channel: string): void {
-  void (async () => {
-    busy.value = true;
-    try {
-      const res = await api.playback.enqueue(channel, 'end');
-      applyQueue(res.queue);
-      pushToast('Wieder ans Ende der Queue gehängt.', 'success');
-    } catch (error) {
-      pushToast(errorMessage(error), 'error');
-    } finally {
-      busy.value = false;
-    }
-  })();
+/** Copies or plays an entry from history in the queue (#94). */
+function enqueueHistory(channel: string, mode: 'now' | 'end' = 'end'): void {
+  enqueueEntry(
+    channel,
+    mode,
+    mode === 'now' ? 'Wird jetzt abgespielt.' : 'Wieder ans Ende der Queue gehängt.',
+  );
 }
 
-function loadPlaylist(): void {
+function loadPlaylist(playNow = false): void {
   const id = selectedPlaylist.value;
   if (!id) return;
+  const effectiveMode = playNow ? 'replace' : playlistMode.value;
   void (async () => {
+    if (busy.value) return;
     busy.value = true;
     try {
-      const res = await api.playback.queueFromPlaylist(id, playlistMode.value);
+      const res = await api.playback.queueFromPlaylist(id, effectiveMode, playNow);
       applyQueue(res.queue);
+      await Promise.allSettled([refreshPlayback(), refreshStatus()]);
       pushToast(
-        playlistMode.value === 'replace'
-          ? 'Playlist in die Queue geladen.'
-          : 'Playlist an die Queue angehängt.',
+        playNow
+          ? 'Playlist in die Queue geladen und gestartet.'
+          : effectiveMode === 'replace'
+            ? 'Playlist in die Queue geladen.'
+            : 'Playlist an die Queue angehängt.',
         'success',
       );
     } catch (error) {
@@ -423,20 +413,30 @@ watch(
             </select>
             <button
               type="button"
-              class="btn btn-ghost btn-sm"
+              class="btn btn-secondary btn-sm"
               :disabled="busy || !selectedMedia"
-              @click="addMedia"
+              title="Video sofort in der Queue abspielen"
+              @click="addMedia('now')"
             >
-              + Video
+              ▶ Sofort
             </button>
             <button
               type="button"
-              class="btn btn-secondary btn-sm"
+              class="btn btn-ghost btn-sm"
               :disabled="busy || !selectedMedia"
-              title="Video sofort abspielen (als Nächstes einschieben)"
-              @click="playNowMedia"
+              title="Direkt nach dem aktuellen Eintrag einreihen"
+              @click="addMedia('next')"
             >
-              ▶ Sofort
+              + Nächstes
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              :disabled="busy || !selectedMedia"
+              title="Ans Ende der Queue hängen"
+              @click="addMedia('end')"
+            >
+              + Ende
             </button>
           </div>
         </div>
@@ -451,11 +451,30 @@ watch(
             </select>
             <button
               type="button"
+              class="btn btn-secondary btn-sm"
+              :disabled="busy || !selectedStreamer"
+              title="Streamer sofort über die Queue starten"
+              @click="addStreamer('now')"
+            >
+              ▶ Sofort
+            </button>
+            <button
+              type="button"
               class="btn btn-ghost btn-sm"
               :disabled="busy || !selectedStreamer"
-              @click="addStreamer"
+              title="Direkt nach dem aktuellen Eintrag einreihen"
+              @click="addStreamer('next')"
             >
-              + Streamer
+              + Nächstes
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              :disabled="busy || !selectedStreamer"
+              title="Ans Ende der Queue hängen"
+              @click="addStreamer('end')"
+            >
+              + Ende
             </button>
           </div>
         </div>
@@ -474,12 +493,21 @@ watch(
             </select>
             <button
               type="button"
+              class="btn btn-secondary btn-sm"
+              :disabled="busy || !selectedPlaylist"
+              title="Playlist in die Queue laden und sofort starten"
+              @click="loadPlaylist(true)"
+            >
+              ▶ Starten
+            </button>
+            <button
+              type="button"
               class="btn btn-ghost btn-sm"
               :disabled="busy || !selectedPlaylist"
               title="Playlist als Kopie in die Regie-Queue laden"
-              @click="loadPlaylist"
+              @click="loadPlaylist(false)"
             >
-              + Playlist
+              + Laden
             </button>
           </div>
         </div>
@@ -490,42 +518,21 @@ watch(
               <option value="pause">Pausenscreen</option>
               <option value="startup">Startbildschirm</option>
             </select>
-            <button type="button" class="btn btn-ghost btn-sm" :disabled="busy" @click="addScreen">
-              + Screen
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              :disabled="busy"
+              @click="addScreen('now')"
+            >
+              ▶ Sofort
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" :disabled="busy" @click="addScreen('end')">
+              + Ende
             </button>
           </div>
         </div>
       </div>
     </details>
-
-    <div v-if="activeMedia" class="regie-seek">
-      <div class="regie-seek-head">
-        <span class="mono">Video · {{ activeMedia.file }}</span>
-        <span class="mono"
-          >{{ formatClock(seekValue) }} / {{ formatClock(activeMedia.duration_seconds) }}</span
-        >
-      </div>
-      <input
-        class="regie-seek-range"
-        type="range"
-        min="0"
-        :max="Math.max(0, Math.floor(activeMedia.duration_seconds))"
-        step="1"
-        v-model.number="seekValue"
-        :disabled="busy"
-        aria-label="Videoposition"
-        @input="seeking = true"
-        @change="seekTo(seekValue)"
-      />
-      <div class="regie-seek-actions">
-        <button type="button" class="btn btn-ghost btn-sm" :disabled="busy" @click="nudge(-10)">
-          −10 s
-        </button>
-        <button type="button" class="btn btn-ghost btn-sm" :disabled="busy" @click="nudge(10)">
-          +10 s
-        </button>
-      </div>
-    </div>
 
     <div
       ref="listWindow"
@@ -688,8 +695,17 @@ watch(
             type="button"
             class="btn btn-ghost btn-xs"
             :disabled="busy"
+            title="Sofort abspielen"
+            @click="enqueueHistory(item.channel, 'now')"
+          >
+            ▶
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-xs"
+            :disabled="busy"
             title="Erneut ans Ende der Queue hängen"
-            @click="enqueueHistory(item.channel)"
+            @click="enqueueHistory(item.channel, 'end')"
           >
             +
           </button>

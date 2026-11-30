@@ -85,7 +85,7 @@ export function buildActions(): ActionDef[] {
           ? (input.streamers.find((streamer) => streamer.id === input.streamerId) ?? null)
           : nextSwitchCandidate(input.status, input.streamers);
         if (!target) throw new Error('Kein weiterer Live-Streamer');
-        return api.streamers.switchTo(target.id);
+        return api.playback.enqueue(target.id, 'now');
       },
       success: (input) => {
         const target = input.streamerId
@@ -103,9 +103,7 @@ export function buildActions(): ActionDef[] {
       enabled: (ctx) => canToggleScreens(ctx.status),
       reason: () => 'Im aktuellen Zustand nicht verfügbar',
       run: async (input) =>
-        input.status?.manual_screen === 'pause' && input.status.state === 'paused'
-          ? api.screens.stop()
-          : api.screens.show('pause'),
+        input.status?.state === 'paused' ? api.playback.resume() : api.playback.pause(),
       success: (input) =>
         input.status?.manual_screen === 'pause' && input.status.state === 'paused'
           ? { message: input.status?.active_streamer_id ? 'Zurück zum Stream.' : 'Screen beendet.', kind: 'info' }
@@ -144,11 +142,7 @@ export function buildActions(): ActionDef[] {
       keywords: ['stop', 'stopp', 'beenden', 'offline'],
       enabled: (ctx) => canStop(ctx.status),
       reason: () => 'Es läuft kein Stream',
-      run: async (input) => {
-        const id = input.status?.active_streamer_id ?? null;
-        if (id) return api.streamers.stop(id);
-        return api.screens.stop();
-      },
+      run: async () => api.playback.stop(),
       success: (input) =>
         input.status?.active_streamer_id
           ? { message: 'Stream wird gestoppt.', kind: 'success' }
@@ -162,7 +156,7 @@ export function buildActions(): ActionDef[] {
       keywords: ['weiter', 'next', 'queue', 'playlist', 'nächster'],
       enabled: (ctx) => Boolean(ctx.status?.active_playlist),
       reason: () => 'Keine Playlist aktiv',
-      run: async () => api.playlists.next(),
+      run: async () => api.playback.next(),
       success: () => ({ message: 'Nächster Eintrag wird gestartet.', kind: 'success' }),
     },
     {
@@ -173,7 +167,7 @@ export function buildActions(): ActionDef[] {
       keywords: ['queue', 'weiter', 'regie', 'next'],
       enabled: (ctx) => Boolean(ctx.status?.active_playlist?.id === '__regie__'),
       reason: () => 'Regie-Queue läuft nicht',
-      run: async () => api.queue.next(),
+      run: async () => api.playback.next(),
       success: () => ({ message: 'Queue rückt weiter.', kind: 'success' }),
     },
     {
@@ -187,7 +181,7 @@ export function buildActions(): ActionDef[] {
         if (!input.queueEntryId) {
           throw new Error('Kein Queue-Eintrag gewählt');
         }
-        return api.queue.now(input.queueEntryId);
+        return api.playback.queueNow(input.queueEntryId);
       },
       success: () => ({ message: 'Eintrag wird sofort abgespielt.', kind: 'success' }),
     },
@@ -254,7 +248,7 @@ export function buildActions(): ActionDef[] {
           enabled[0] ??
           null;
         if (!candidate) throw new Error('Kein aktivierter Streamer vorhanden');
-        return api.streamers.start(candidate.id);
+        return api.playback.enqueue(candidate.id, 'now');
       },
       success: (input) => {
         const enabled = input.streamers.filter((streamer) => streamer.enabled);

@@ -2,11 +2,15 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { api, errorMessage } from '@/src/api/client';
 import type { MediaFile, MediaStorageSummary } from '@/src/api/types';
+import PlaybackTransport from '@/src/components/cockpit/PlaybackTransport.vue';
 import { confirmAction } from '@/src/composables/useConfirm';
+import { useStore } from '@/src/composables/useStore';
 import { useToast } from '@/src/composables/useToast';
 import { formatBytes, formatDateTime, formatUptime } from '@/src/utils/format';
 
+const { applyQueue, refreshPlayback, refreshStatus } = useStore();
 const { pushToast } = useToast();
+const enqueueBusy = ref<string | null>(null);
 
 const files = ref<MediaFile[]>([]);
 const storage = ref<MediaStorageSummary | null>(null);
@@ -126,6 +130,27 @@ async function remove(file: MediaFile): Promise<void> {
   }
 }
 
+async function enqueueVideo(file: MediaFile, mode: 'now' | 'next' | 'end'): Promise<void> {
+  enqueueBusy.value = `${mode}:${file.filename}`;
+  try {
+    const res = await api.playback.enqueue(`file:${file.filename}`, mode);
+    applyQueue(res.queue);
+    await Promise.allSettled([refreshPlayback(), refreshStatus()]);
+    pushToast(
+      mode === 'now'
+        ? `„${file.filename}“ wird jetzt abgespielt.`
+        : mode === 'next'
+          ? `„${file.filename}“ kommt als Nächstes in der Queue.`
+          : `„${file.filename}“ zur Regie-Queue hinzugefügt.`,
+      'success',
+    );
+  } catch (error) {
+    pushToast(errorMessage(error), 'error');
+  } finally {
+    enqueueBusy.value = null;
+  }
+}
+
 onMounted(load);
 </script>
 
@@ -141,6 +166,8 @@ onMounted(load);
         </button>
       </div>
     </div>
+
+    <PlaybackTransport />
 
     <section class="card" aria-labelledby="media-upload-title">
       <div class="card-head">
@@ -256,15 +283,45 @@ onMounted(load);
               <td data-label="Größe" role="cell" class="mono">{{ formatBytes(file.size) }}</td>
               <td data-label="Geändert" role="cell">{{ formatDateTime(file.modified_at) }}</td>
               <td data-label="Aktionen" role="cell">
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-xs"
-                  :disabled="deleting !== null || uploading"
-                  @click="remove(file)"
-                >
-                  <span v-if="deleting === file.filename" class="spinner" aria-hidden="true"></span>
-                  Löschen
-                </button>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-xs"
+                    :disabled="enqueueBusy !== null || deleting !== null || uploading"
+                    title="Video sofort über die Regie-Queue abspielen"
+                    @click="enqueueVideo(file, 'now')"
+                  >
+                    <span v-if="enqueueBusy === `now:${file.filename}`" class="spinner" aria-hidden="true"></span>
+                    ▶ Sofort
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    :disabled="enqueueBusy !== null || deleting !== null || uploading"
+                    title="Als Nächstes in die Queue einreihen"
+                    @click="enqueueVideo(file, 'next')"
+                  >
+                    + Nächstes
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    :disabled="enqueueBusy !== null || deleting !== null || uploading"
+                    title="Ans Ende der Queue hängen"
+                    @click="enqueueVideo(file, 'end')"
+                  >
+                    + Queue
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    :disabled="enqueueBusy !== null || deleting !== null || uploading"
+                    @click="remove(file)"
+                  >
+                    <span v-if="deleting === file.filename" class="spinner" aria-hidden="true"></span>
+                    Löschen
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>

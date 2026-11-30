@@ -3,13 +3,14 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { api, errorMessage } from '@/src/api/client';
 import type { MediaFile, Playlist, PlaylistInput } from '@/src/api/types';
 import ModalDialog from '@/src/components/ModalDialog.vue';
+import PlaybackTransport from '@/src/components/cockpit/PlaybackTransport.vue';
 import ToggleField from '@/src/components/ToggleField.vue';
 import { useStore } from '@/src/composables/useStore';
 import { useToast } from '@/src/composables/useToast';
 import { useUnsavedChanges } from '@/src/composables/useUnsavedChanges';
 import { formatNumber } from '@/src/utils/format';
 
-const { store, refreshPlaylists, refreshStatus } = useStore();
+const { store, applyQueue, refreshPlayback, refreshPlaylists, refreshStatus } = useStore();
 const { pushToast } = useToast();
 
 const busy = ref<string | null>(null);
@@ -284,8 +285,12 @@ async function run(
 ): Promise<void> {
   busy.value = key;
   try {
-    await action();
-    await Promise.allSettled([refreshPlaylists(), refreshStatus()]);
+    const result = await action();
+    if (result && typeof result === 'object' && 'queue' in result) {
+      const q = (result as { queue?: Parameters<typeof applyQueue>[0] }).queue;
+      if (q) applyQueue(q);
+    }
+    await Promise.allSettled([refreshPlaylists(), refreshStatus(), refreshPlayback()]);
     pushToast(successMessage, 'success');
   } catch (error) {
     pushToast(errorMessage(error), 'error');
@@ -295,27 +300,29 @@ async function run(
 }
 
 async function play(playlist: Playlist): Promise<void> {
-  await run(`play:${playlist.id}`, () => api.playlists.play(playlist.id), `Playlist „${playlist.name}“ wird abgespielt.`);
-}
-
-async function next(): Promise<void> {
-  await run('next', () => api.playlists.next(), 'Nächster Kanal wird angesteuert.');
-}
-
-async function previous(): Promise<void> {
-  await run('previous', () => api.playlists.previous(), 'Vorheriger Kanal wird angesteuert.');
-}
-
-async function tune(playlist: Playlist, channel: string): Promise<void> {
   await run(
-    `tune:${playlist.id}:${channel}`,
-    () => api.playlists.tune(playlist.id, channel),
-    `Kanal „${channel}“ wird angesteuert.`,
+    `play:${playlist.id}`,
+    () => api.playback.queueFromPlaylist(playlist.id, 'replace', true),
+    `Playlist „${playlist.name}“ in die Queue geladen und gestartet.`,
   );
 }
 
-async function stop(): Promise<void> {
-  await run('stop', () => api.playlists.stop(), 'Playlist gestoppt.');
+async function appendToQueue(playlist: Playlist): Promise<void> {
+  await run(
+    `append:${playlist.id}`,
+    () => api.playback.queueFromPlaylist(playlist.id, 'append', false),
+    `Playlist „${playlist.name}“ an die Regie-Queue angehängt.`,
+  );
+}
+
+async function enqueueChannel(channel: string, mode: 'now' | 'end'): Promise<void> {
+  await run(
+    `enqueue:${mode}:${channel}`,
+    () => api.playback.enqueue(channel, mode),
+    mode === 'now'
+      ? `„${channelLabel(channel)}“ wird sofort in der Queue abgespielt.`
+      : `„${channelLabel(channel)}“ ans Ende der Queue gehängt.`,
+  );
 }
 
 function refreshMediaList(): void {
@@ -365,29 +372,10 @@ onBeforeUnmount(() => {
         <button type="button" class="btn btn-primary" :disabled="busy !== null" @click="openCreate">
           Neue Playlist
         </button>
-        <button type="button" class="btn btn-ghost" :disabled="busy !== null || !activePlaylist" @click="previous">
-          <span v-if="busy === 'previous'" class="spinner" aria-hidden="true"></span>
-          <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
-            <path d="M19 5l-9 7 9 7V5ZM5 5v14" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" />
-          </svg>
-          Vorheriger
-        </button>
-        <button type="button" class="btn btn-ghost" :disabled="busy !== null || !activePlaylist" @click="next">
-          <span v-if="busy === 'next'" class="spinner" aria-hidden="true"></span>
-          <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
-            <path d="M5 5l9 7-9 7V5ZM19 5v14" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" />
-          </svg>
-          Nächster
-        </button>
-        <button type="button" class="btn btn-secondary" :disabled="busy !== null" @click="stop">
-          <span v-if="busy === 'stop'" class="spinner" aria-hidden="true"></span>
-          <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
-            <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
-          </svg>
-          Stop
-        </button>
       </div>
     </div>
+
+    <PlaybackTransport />
 
     <div v-if="store.loading.playlists && store.playlists.length === 0" class="card empty">
       <span class="spinner spinner-lg" aria-hidden="true"></span>
@@ -445,16 +433,26 @@ onBeforeUnmount(() => {
                 {{ channelLabel(channel) }}
               </span>
               <span v-if="isCurrentChannel(playlist, index)" class="badge tone-success">Live</span>
-              <button
-                v-else-if="isActive(playlist)"
-                type="button"
-                class="btn btn-ghost btn-sm"
-                :disabled="busy !== null"
-                @click="tune(playlist, channel)"
-              >
-                <span v-if="busy === `tune:${playlist.id}:${channel}`" class="spinner" aria-hidden="true"></span>
-                Ansteuern
-              </button>
+              <div v-else class="row-actions">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-xs"
+                  :disabled="busy !== null"
+                  title="Sofort über die Queue abspielen"
+                  @click="enqueueChannel(channel, 'now')"
+                >
+                  ▶ Sofort
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-xs"
+                  :disabled="busy !== null"
+                  title="Ans Ende der Queue hängen"
+                  @click="enqueueChannel(channel, 'end')"
+                >
+                  + Queue
+                </button>
+              </div>
             </li>
           </ol>
           <p v-else class="muted small">Keine Kanäle eingetragen.</p>
@@ -471,16 +469,16 @@ onBeforeUnmount(() => {
             <svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
               <path d="m8 5 11 7-11 7V5Z" fill="currentColor" />
             </svg>
-            Play
+            In Queue starten
           </button>
-          <button type="button" class="btn btn-ghost btn-sm" :disabled="busy !== null" @click="previous">
-            Vorheriger
-          </button>
-          <button type="button" class="btn btn-ghost btn-sm" :disabled="busy !== null" @click="next">
-            Nächster
-          </button>
-          <button type="button" class="btn btn-ghost btn-sm" :disabled="busy !== null" @click="stop">
-            Stop
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            :disabled="busy !== null"
+            @click="appendToQueue(playlist)"
+          >
+            <span v-if="busy === `append:${playlist.id}`" class="spinner" aria-hidden="true"></span>
+            + An Queue
           </button>
           <button type="button" class="btn btn-ghost btn-sm" :disabled="busy !== null" @click="openEdit(playlist)">
             Bearbeiten

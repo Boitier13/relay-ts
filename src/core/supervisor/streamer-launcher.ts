@@ -22,7 +22,7 @@ import type { EarningsMonitor } from '../earnings/monitor.js';
 import type { PlaylistController, PlaylistRunState } from './playlist-controller.js';
 import type { AutoSwitchController } from './auto-switch-controller.js';
 import type { MediaPlaybackController } from './media-playback-controller.js';
-import type { QueueController } from './queue-controller.js';
+import { QUEUE_PLAYLIST_ID, type QueueController } from './queue-controller.js';
 import type { ResolvedStream } from '../source/tiktok.js';
 import type { SinkOverlayInput } from '../source/ffmpeg.js';
 
@@ -200,7 +200,7 @@ export class StreamerLauncher {
     const settings = this.deps.getSettings();
     const introSeconds =
       options.intro !== false &&
-      !options.playlist &&
+      (!options.playlist || options.playlist.playlist.id === QUEUE_PLAYLIST_ID) &&
       previousState === 'idle' &&
       settings.startup.enabled
         ? Math.max(0, settings.startup.duration_seconds)
