@@ -578,24 +578,28 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  animation: fade-in 0.22s ease;
+  gap: 8px;
+  animation: fade-in 0.16s ease;
 }
 
 .page-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
   flex-wrap: wrap;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 7px 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 
 .page-head h1 {
-  font-size: 25px;
+  font-family: var(--mono);
+  font-size: 13px;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   line-height: 1.2;
 }
 

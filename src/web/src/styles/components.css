@@ -817,7 +817,7 @@ select {
 
 .data-table tbody td,
 .table tbody td {
-  padding: 13px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
 }
@@ -1503,11 +1503,11 @@ select {
 .diag-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px;
+  gap: 8px;
 }
 
 .diag-card {
-  padding: 18px;
+  padding: 12px;
 }
 
 .diag-list {
@@ -4920,7 +4920,11 @@ select {
 .studio-stage {
   height: var(--studio-stage-h, 620px);
   min-height: 0;
-  background: var(--bg);
+  background-color: var(--oled, #08090c);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 .studio-canvas {
