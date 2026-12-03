@@ -225,7 +225,7 @@ function submit(): void {
             >
               Unbekanntes Konto ({{ form.tiktok_account }})
             </option>
-            <option v-for="acc in accounts ?? []" :key="acc.id" :value="acc.id">
+            <option v-for="acc in accounts ?? []" :key="acc.id" :value="acc.id" data-no-i18n>
               {{ acc.label }}{{ acc.active ? ' · aktiv' : '' }}
             </option>
           </select>

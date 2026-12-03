@@ -445,7 +445,7 @@ watch(
           <div class="regie-add-row">
             <select v-model="selectedStreamer" aria-label="Streamer auswählen">
               <option value="" disabled>Streamer wählen …</option>
-              <option v-for="streamer in enabledStreamers" :key="streamer.id" :value="streamer.id">
+              <option v-for="streamer in enabledStreamers" :key="streamer.id" :value="streamer.id" data-no-i18n>
                 {{ streamer.name }}
               </option>
             </select>
@@ -483,7 +483,7 @@ watch(
           <div class="regie-add-row">
             <select v-model="selectedPlaylist" aria-label="Playlist auswählen">
               <option value="" disabled>Playlist laden …</option>
-              <option v-for="playlist in store.playlists" :key="playlist.id" :value="playlist.id">
+              <option v-for="playlist in store.playlists" :key="playlist.id" :value="playlist.id" data-no-i18n>
                 {{ playlist.name }} ({{ playlist.channels.length }})
               </option>
             </select>
@@ -585,7 +585,7 @@ watch(
           >
             {{ entryStatus(entry)?.label }}
           </span>
-          <span class="regie-label" :title="entry.channel">
+          <span class="regie-label" :title="entry.channel" data-no-i18n>
             {{ entry.label }}
             <template v-if="editingDurationId === entry.id">
               <span class="regie-duration-edit">
@@ -689,8 +689,8 @@ watch(
       </summary>
       <ul>
         <li v-for="item in history.slice(0, 8)" :key="`${item.channel}-${item.played_at}`">
-          <span class="regie-history-label" :title="item.channel">{{ item.label }}</span>
-          <span class="mono">{{ new Date(item.played_at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) }}</span>
+          <span class="regie-history-label" :title="item.channel" data-no-i18n>{{ item.label }}</span>
+          <span class="mono">{{ new Date(item.played_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) }}</span>
           <button
             type="button"
             class="btn btn-ghost btn-xs"

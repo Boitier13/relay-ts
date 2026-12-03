@@ -52,11 +52,11 @@ export function sortHits(hits: readonly DiscoveryHit[], sort: DiscoverySort = 'l
         (a, b) =>
           Number(b.live) - Number(a.live) ||
           viewersOf(b) - viewersOf(a) ||
-          a.display_name.localeCompare(b.display_name, 'de', { sensitivity: 'base' }),
+          a.display_name.localeCompare(b.display_name, 'fr', { sensitivity: 'base' }),
       );
     case 'name':
       return copy.sort((a, b) =>
-        a.display_name.localeCompare(b.display_name, 'de', { sensitivity: 'base' }),
+        a.display_name.localeCompare(b.display_name, 'fr', { sensitivity: 'base' }),
       );
     case 'live':
     default:
@@ -64,7 +64,7 @@ export function sortHits(hits: readonly DiscoveryHit[], sort: DiscoverySort = 'l
         (a, b) =>
           Number(b.live) - Number(a.live) ||
           viewersOf(b) - viewersOf(a) ||
-          a.display_name.localeCompare(b.display_name, 'de', { sensitivity: 'base' }),
+          a.display_name.localeCompare(b.display_name, 'fr', { sensitivity: 'base' }),
       );
   }
 }

@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
       >
         <span class="online-indicator is-online"><span class="dot"></span></span>
         <div class="disc-row-meta">
-          <strong class="disc-row-name">{{ hit.display_name || hit.handle }}</strong>
+          <strong class="disc-row-name" data-no-i18n>{{ hit.display_name || hit.handle }}</strong>
           <span class="disc-row-sub">@{{ hit.handle }} · {{ hit.title || 'Live' }}</span>
         </div>
         <span class="mono muted disc-row-viewers">{{ hit.viewers ?? '–' }}</span>

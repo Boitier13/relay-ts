@@ -194,7 +194,7 @@ function nudgeSeek(delta: number): void {
                     : entry.kind.toUpperCase()
             }}
           </small>
-          <strong>{{ entry.label }}</strong>
+          <strong data-no-i18n>{{ entry.label }}</strong>
           <div v-if="queue?.index === idx && queue?.playing && hasDuration" class="wb-clip-prog">
             <i :style="{ width: `${clipProgressPct}%` }"></i>
           </div>
@@ -212,7 +212,7 @@ function nudgeSeek(delta: number): void {
           @click="runDockAction(() => api.playback.enqueue(streamer.id, 'now'), `${streamer.name} gestartet.`)"
         >
           <small class="mono">{{ String(idx + 1).padStart(2, '0') }} · {{ streamer.status.online ? 'LIVE BEREIT' : 'STANDBY' }}</small>
-          <strong>{{ streamer.name }}</strong>
+          <strong data-no-i18n>{{ streamer.name }}</strong>
         </button>
       </div>
       <div v-else class="wb-nle-track">

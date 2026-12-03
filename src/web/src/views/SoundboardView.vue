@@ -372,7 +372,7 @@ onUnmounted(() => {
                 {{ playingIds.has(sound.id) ? `-${formatDuration(Math.max(0, sound.duration - (playingMap.get(sound.id)?.position ?? 0)))}` : formatDuration(sound.duration) }}
               </span>
             </span>
-            <strong class="sb-pad-name">{{ sound.name }}</strong>
+            <strong class="sb-pad-name" data-no-i18n>{{ sound.name }}</strong>
             <span
               v-if="playingIds.has(sound.id)"
               class="sb-pad-progress"
@@ -486,7 +486,7 @@ onUnmounted(() => {
         >
           <button type="button" class="sb-music-play" @click="playSound(track)">
             <span class="sb-track-num mono muted">{{ state?.music?.id === track.id ? '▶' : String(idx + 1).padStart(2, '0') }}</span>
-            <span class="sb-track-name">{{ track.name }}</span>
+            <span class="sb-track-name" data-no-i18n>{{ track.name }}</span>
           </button>
           <span v-if="track.gain_db !== 0" class="badge tone-neutral mono">{{ track.gain_db > 0 ? `+${track.gain_db}` : track.gain_db }} dB</span>
           <span class="mono muted sb-track-dur">{{ formatDuration(track.duration) }}</span>
@@ -569,7 +569,7 @@ onUnmounted(() => {
         </div>
         <ul class="sb-upload-list">
           <li v-for="item in uploadQueue" :key="item.id" class="sb-upload-item">
-            <span class="sb-upload-name">{{ item.name }}</span>
+            <span class="sb-upload-name" data-no-i18n>{{ item.name }}</span>
             <span class="mono small muted">{{ formatBytes(item.size) }}</span>
             <span v-if="item.status === 'pending'" class="badge tone-neutral">Wartend</span>
             <span v-else-if="item.status === 'uploading'" class="badge tone-info">Lädt…</span>

@@ -51,7 +51,7 @@ const viewerLabel = computed(() =>
 
     <div class="hit-body">
       <div class="hit-title">
-        <strong>{{ hit.display_name }}</strong>
+        <strong data-no-i18n>{{ hit.display_name }}</strong>
         <span v-if="hit.live" class="hit-live" aria-label="live">●</span>
         <span v-else class="hit-offline">offline</span>
       </div>

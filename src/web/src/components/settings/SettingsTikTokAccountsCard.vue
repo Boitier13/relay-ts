@@ -73,7 +73,7 @@ async function handleAdd(): Promise<void> {
         <tbody>
           <tr v-for="acc in accounts" :key="acc.id" :class="{ 'row-active': acc.active }">
             <td>
-              <div class="cell-title">{{ acc.label }}</div>
+              <div class="cell-title" data-no-i18n>{{ acc.label }}</div>
               <div v-if="acc.username" class="cell-sub mono">@{{ acc.username }}</div>
             </td>
             <td>

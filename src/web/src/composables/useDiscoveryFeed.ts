@@ -29,33 +29,33 @@ const HISTORY_LIMIT = 8;
 const STALE_AFTER_MS = 60_000;
 
 export const REGION_OPTIONS = [
-  { code: 'DE', label: '🇩🇪 Deutschland (DE)' },
-  { code: 'AT', label: '🇦🇹 Österreich (AT)' },
-  { code: 'CH', label: '🇨🇭 Schweiz (CH)' },
+  { code: 'DE', label: '🇩🇪 Allemagne (DE)' },
+  { code: 'AT', label: '🇦🇹 Autriche (AT)' },
+  { code: 'CH', label: '🇨🇭 Suisse (CH)' },
   { code: 'US', label: '🇺🇸 USA (US)' },
-  { code: 'GB', label: '🇬🇧 Großbritannien (GB)' },
-  { code: 'FR', label: '🇫🇷 Frankreich (FR)' },
-  { code: 'ES', label: '🇪🇸 Spanien (ES)' },
-  { code: 'IT', label: '🇮🇹 Italien (IT)' },
-  { code: 'NL', label: '🇳🇱 Niederlande (NL)' },
+  { code: 'GB', label: '🇬🇧 Royaume-Uni (GB)' },
+  { code: 'FR', label: '🇫🇷 France (FR)' },
+  { code: 'ES', label: '🇪🇸 Espagne (ES)' },
+  { code: 'IT', label: '🇮🇹 Italie (IT)' },
+  { code: 'NL', label: '🇳🇱 Pays-Bas (NL)' },
   { code: 'PL', label: '🇵🇱 Polen (PL)' },
-  { code: 'TR', label: '🇹🇷 Türkei (TR)' },
-  { code: 'BR', label: '🇧🇷 Brasilien (BR)' },
+  { code: 'TR', label: '🇹🇷 Turquie (TR)' },
+  { code: 'BR', label: '🇧🇷 Brésil (BR)' },
   { code: 'JP', label: '🇯🇵 Japan (JP)' },
 ] as const;
 
 export const QUICK_TOPICS = [
-  { label: '🇩🇪 Deutsch', keyword: 'deutsch' },
+  { label: '🇫🇷 Français', keyword: 'français' },
   { label: '🎮 Gaming', keyword: 'gaming' },
-  { label: '🎵 Musik', keyword: 'musik' },
+  { label: '🎵 Musique', keyword: 'musique' },
   { label: '💬 Talk', keyword: 'talk' },
   { label: 'Fortnite', keyword: 'fortnite' },
-  { label: '🍳 Lifestyle', keyword: 'kochen' },
+  { label: '🍳 Lifestyle', keyword: 'cuisine' },
 ] as const;
 
 export const SORT_OPTIONS: { value: DiscoverySort; label: string }[] = [
-  { value: 'live', label: 'Live zuerst' },
-  { value: 'viewers', label: 'Zuschauer' },
+  { value: 'live', label: 'En direct d’abord' },
+  { value: 'viewers', label: 'Spectateurs' },
   { value: 'name', label: 'Name' },
 ];
 
@@ -89,7 +89,7 @@ const prefs = readPrefs();
 const query = ref('');
 const mode = ref<DiscoveryMode>(prefs.mode ?? 'trending');
 const pane = ref<DiscoveryPane>('grid');
-const region = ref(typeof prefs.region === 'string' ? prefs.region : 'DE');
+const region = ref(typeof prefs.region === 'string' ? prefs.region : 'FR');
 const onlyLive = ref(false);
 const sort = ref<DiscoverySort>('live');
 const minViewers = ref(0);

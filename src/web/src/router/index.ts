@@ -19,19 +19,19 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'dashboard',
     component: () => import('@/src/views/DashboardView.vue'),
-    meta: { title: 'Dashboard', section: 'live' },
+    meta: { title: 'Tableau de bord', section: 'live' },
   },
   {
     path: '/streamers',
     name: 'streamers',
     component: () => import('@/src/views/StreamersView.vue'),
-    meta: { title: 'Streamer', section: 'inhalte' },
+    meta: { title: 'Streameurs', section: 'inhalte' },
   },
   {
     path: '/discovery',
     name: 'discovery',
     component: () => import('@/src/views/DiscoveryView.vue'),
-    meta: { title: 'Discovery', section: 'live' },
+    meta: { title: 'Découverte', section: 'live' },
   },
   {
     path: '/playlists',
@@ -43,25 +43,25 @@ const routes: RouteRecordRaw[] = [
     path: '/media',
     name: 'media',
     component: () => import('@/src/views/MediaView.vue'),
-    meta: { title: 'Medien', section: 'inhalte' },
+    meta: { title: 'Médias', section: 'inhalte' },
   },
   {
     path: '/soundboard',
     name: 'soundboard',
     component: () => import('@/src/views/SoundboardView.vue'),
-    meta: { title: 'Soundboard', section: 'inhalte' },
+    meta: { title: 'Table de sons', section: 'inhalte' },
   },
   {
     path: '/schedules',
     name: 'schedules',
     component: () => import('@/src/views/SchedulesView.vue'),
-    meta: { title: 'Zeitplan', section: 'inhalte' },
+    meta: { title: 'Planification', section: 'inhalte' },
   },
   {
     path: '/automations',
     name: 'automations',
     component: () => import('@/src/views/AutomationsView.vue'),
-    meta: { title: 'Automation', section: 'inhalte' },
+    meta: { title: 'Automatisations', section: 'inhalte' },
   },
   {
     path: '/youtube',
@@ -73,43 +73,43 @@ const routes: RouteRecordRaw[] = [
     path: '/overlays',
     name: 'overlays',
     component: () => import('@/src/views/OverlaysView.vue'),
-    meta: { title: 'Overlays', section: 'studio' },
+    meta: { title: 'Incrustations', section: 'studio' },
   },
   {
     path: '/output',
     name: 'output',
     component: () => import('@/src/views/OutputView.vue'),
-    meta: { title: 'Ausgabe', section: 'studio' },
+    meta: { title: 'Sortie', section: 'studio' },
   },
   {
     path: '/settings',
     name: 'settings',
     component: () => import('@/src/views/SettingsView.vue'),
-    meta: { title: 'Einstellungen', section: 'system' },
+    meta: { title: 'Réglages', section: 'system' },
   },
   {
     path: '/logs',
     name: 'logs',
     component: () => import('@/src/views/LogsView.vue'),
-    meta: { title: 'Logs', section: 'system' },
+    meta: { title: 'Journaux', section: 'system' },
   },
   {
     path: '/diagnostics',
     name: 'diagnostics',
     component: () => import('@/src/views/DiagnosticsView.vue'),
-    meta: { title: 'Diagnose', section: 'system' },
+    meta: { title: 'Diagnostic', section: 'system' },
   },
   {
     path: '/deck',
     name: 'deck',
     component: () => import('@/src/views/StreamDeckView.vue'),
-    meta: { title: 'Stream-Deck', layout: 'deck' },
+    meta: { title: 'Stream Deck', layout: 'deck' },
   },
   {
     path: '/login',
     name: 'login',
     component: () => import('@/src/views/LoginView.vue'),
-    meta: { title: 'Anmelden', layout: 'auth', public: true },
+    meta: { title: 'Connexion', layout: 'auth', public: true },
   },
   {
     path: '/:pathMatch(.*)*',
@@ -163,7 +163,7 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => {
   const title = typeof to.meta.title === 'string' ? to.meta.title : '';
-  document.title = title ? `${title} · RELAY` : 'RELAY · Restreamer Dashboard';
+  document.title = title ? `${title} · RELAY` : 'RELAY · Tableau de bord';
 });
 
 export default router;

@@ -135,7 +135,7 @@ function submit(): void {
         <label for="yt-streamer">Ingest</label>
         <select id="yt-streamer" v-model="streamerId">
           <option value="">RELAY-Ingest (automatisch)</option>
-          <option v-for="streamer in streamers" :key="streamer.id" :value="streamer.id">
+          <option v-for="streamer in streamers" :key="streamer.id" :value="streamer.id" data-no-i18n>
             {{ streamer.name }}{{ streamer.youtube_key_set ? '' : ' (kein Key)' }}
           </option>
         </select>

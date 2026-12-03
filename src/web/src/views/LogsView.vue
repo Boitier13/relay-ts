@@ -346,7 +346,7 @@ onMounted(async () => {
           <label class="sr-only" for="log-streamer">Streamer wählen</label>
           <select id="log-streamer" v-model="streamerFilter">
             <option value="">Alle Streamer</option>
-            <option v-for="streamer in store.streamers" :key="streamer.id" :value="streamer.id">
+            <option v-for="streamer in store.streamers" :key="streamer.id" :value="streamer.id" data-no-i18n>
               {{ streamer.name }} ({{ streamer.id }})
             </option>
           </select>

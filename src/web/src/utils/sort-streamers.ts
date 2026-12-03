@@ -22,7 +22,7 @@ export function compareStreamerPriority(
 ): number {
   if (left.priority !== right.priority) return left.priority - right.priority;
   if (left.preferred !== right.preferred) return left.preferred ? -1 : 1;
-  return left.name.localeCompare(right.name, 'de', { sensitivity: 'base' });
+  return left.name.localeCompare(right.name, 'fr', { sensitivity: 'base' });
 }
 
 export function sortStreamersByPriority<T extends PrioritySortableStreamer>(

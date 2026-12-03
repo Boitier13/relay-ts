@@ -329,7 +329,7 @@ defineExpose({
         <div class="zapper-badges mono">
           <span class="badge badge-live-pulse">● LIVE</span>
           <span v-if="currentZapperHit.viewers !== null" class="zapper-pill">
-            👥 {{ currentZapperHit.viewers.toLocaleString('de-DE') }}
+            👥 {{ currentZapperHit.viewers.toLocaleString('fr-FR') }}
           </span>
           <span class="zapper-pill">
             #{{ zapperIndex + 1 }} / {{ props.hits.length }}{{ props.hasMorePages ? '+' : '' }}
@@ -424,7 +424,7 @@ defineExpose({
 
           <div class="zapper-text">
             <div class="zapper-name-line">
-              <h2 class="zapper-title-name">{{ currentZapperHit.display_name }}</h2>
+              <h2 class="zapper-title-name" data-no-i18n>{{ currentZapperHit.display_name }}</h2>
               <a
                 :href="`https://www.tiktok.com/@${currentZapperHit.handle}/live`"
                 target="_blank"
@@ -441,7 +441,7 @@ defineExpose({
                 {{ props.getExisting(currentZapperHit.handle)?.enabled ? 'IN LISTE (AKTIV)' : 'IN LISTE (AUS)' }}
               </span>
             </div>
-            <p v-if="currentZapperHit.title" class="zapper-room-title">
+            <p v-if="currentZapperHit.title" class="zapper-room-title" data-no-i18n>
               {{ currentZapperHit.title }}
             </p>
             <p v-else-if="currentZapperHit.bio" class="zapper-room-bio">

@@ -87,7 +87,7 @@ onMounted(() => {
           <label for="online-account">Monitoring-Account</label>
           <select id="online-account" v-model="online.account_id">
             <option value="">Aktiver Account (data/cookies.txt)</option>
-            <option v-for="account in accounts" :key="account.id" :value="account.id">
+            <option v-for="account in accounts" :key="account.id" :value="account.id" data-no-i18n>
               {{ account.label }}{{ account.active ? ' (aktiv)' : '' }}
             </option>
           </select>

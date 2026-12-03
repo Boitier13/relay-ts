@@ -860,7 +860,7 @@ onMounted(() => {
             @click="selectWorkflow(wf)"
           >
             <div class="wf-item-top">
-              <strong class="wf-item-name">{{ wf.name }}</strong>
+              <strong class="wf-item-name" data-no-i18n>{{ wf.name }}</strong>
               <button
                 type="button"
                 class="wf-toggle"
@@ -1057,7 +1057,7 @@ onMounted(() => {
       <!-- Node Parameters Drawer (Right Side) -->
       <aside v-if="selectedNode" class="node-drawer">
         <div class="drawer-head">
-          <h3>{{ selectedNode.name }}</h3>
+          <h3 data-no-i18n>{{ selectedNode.name }}</h3>
           <button type="button" class="btn-icon" @click="selectedNode = null">✕</button>
         </div>
 
@@ -1087,7 +1087,7 @@ onMounted(() => {
               <label>Streamer (leer = alle)</label>
               <select v-model="selectedNode.parameters.streamer_id" @change="saveCurrentWorkflow">
                 <option value="">Alle Streamer</option>
-                <option v-for="s in store.streamers" :key="s.id" :value="s.id">
+                <option v-for="s in store.streamers" :key="s.id" :value="s.id" data-no-i18n>
                   {{ s.name }} (@{{ s.tiktok }})
                 </option>
               </select>
@@ -1336,7 +1336,7 @@ onMounted(() => {
             <div class="field">
               <label>Streamer auswählen</label>
               <select v-model="selectedNode.parameters.streamer_id" @change="saveCurrentWorkflow">
-                <option v-for="s in store.streamers" :key="s.id" :value="s.id">
+                <option v-for="s in store.streamers" :key="s.id" :value="s.id" data-no-i18n>
                   {{ s.name }} (@{{ s.tiktok }})
                 </option>
               </select>
@@ -1347,7 +1347,7 @@ onMounted(() => {
             <div class="field">
               <label>Playlist auswählen</label>
               <select v-model="selectedNode.parameters.playlist_id" @change="saveCurrentWorkflow">
-                <option v-for="p in store.playlists" :key="p.id" :value="p.id">
+                <option v-for="p in store.playlists" :key="p.id" :value="p.id" data-no-i18n>
                   {{ p.name }}
                 </option>
               </select>
@@ -1431,7 +1431,7 @@ onMounted(() => {
               <label>Ingest / Streamer</label>
               <select v-model="selectedNode.parameters.streamer_id" @change="saveCurrentWorkflow">
                 <option value="">RELAY-Ingest (aktiver / bevorzugter Streamer)</option>
-                <option v-for="s in store.streamers" :key="s.id" :value="s.id">
+                <option v-for="s in store.streamers" :key="s.id" :value="s.id" data-no-i18n>
                   {{ s.name }} (@{{ s.tiktok }})
                 </option>
               </select>

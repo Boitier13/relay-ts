@@ -486,7 +486,13 @@ onBeforeUnmount(() => {
     class="page page-dashboard cockpit cockpit-v2 wb-director"
     :class="{ 'is-discovery-open': discoveryOpen }"
   >
-    <h1 class="sr-only">Dashboard</h1>
+    <h1 class="sr-only">Tableau de bord</h1>
+    <details class="cockpit-help">
+      <summary>Comment utiliser ce tableau de bord ?</summary>
+      <p>À gauche : choisis une source TikTok. Au centre : aperçu et commandes du direct. À droite : état du flux et chat.</p>
+      <p><strong>Aperçu (PVW)</strong> prépare une source ; <strong>direct (PGM)</strong> indique ce qui est diffusé. La file de régie organise les éléments à lire ensuite.</p>
+      <p>Pour commencer : ajoute le créateur dans <strong>Contenus → Streameurs</strong>, renseigne ta clé YouTube, puis utilise <strong>Système → Réglages → Vidéo → Profil PC modeste</strong>.</p>
+    </details>
 
     <!-- Mobile Pane Switcher -->
     <div class="wb-mob-tabs" role="tablist" aria-label="Director-Ansichten">
@@ -558,7 +564,7 @@ onBeforeUnmount(() => {
                     aria-hidden="true"
                   ></span>
                   <span class="row-info">
-                    <span class="name">{{ s.name }}</span>
+                    <span class="name" data-no-i18n>{{ s.name }}</span>
                     <span class="sub mono">@{{ s.tiktok.replace(/^@/, '') }} · Prio {{ s.priority }}</span>
                   </span>
                 </button>
@@ -766,7 +772,7 @@ onBeforeUnmount(() => {
                 @click="playStreamerNow(s)"
               >
                 <span class="bus-k-idx mono">BUS 0{{ idx + 1 }} · {{ s.status.active ? 'PGM' : s.status.online ? 'LIVE' : 'OFF' }}</span>
-                <span class="bus-k-name">{{ s.name }}</span>
+                <span class="bus-k-name" data-no-i18n>{{ s.name }}</span>
               </button>
 
               <button
@@ -805,7 +811,7 @@ onBeforeUnmount(() => {
                 @click="triggerSoundboardPad(pad.id)"
               >
                 <span class="bus-k-idx mono">SFX 0{{ idx + 1 }} · {{ pad.kind.toUpperCase() }}</span>
-                <span class="bus-k-name">{{ pad.name }}</span>
+                <span class="bus-k-name" data-no-i18n>{{ pad.name }}</span>
               </button>
 
               <RouterLink v-if="soundboardPads.length === 0" to="/soundboard" class="bus-key">
@@ -991,7 +997,7 @@ onBeforeUnmount(() => {
               </form>
               <div v-if="store.playlists.length > 0" class="wb-quick-pl">
                 <select v-model="selectedPlaylist" class="hw-input mono" aria-label="Playlist auswählen">
-                  <option v-for="pl in store.playlists" :key="pl.id" :value="pl.id">
+                  <option v-for="pl in store.playlists" :key="pl.id" :value="pl.id" data-no-i18n>
                     {{ pl.name }} ({{ pl.channels.length }})
                   </option>
                 </select>
@@ -1008,6 +1014,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.cockpit-help { margin: 0.5rem; padding: 0.65rem 0.85rem; background: var(--card-bg, #20252b); color: var(--text, #f4f4f4); border: 1px solid #57616b; border-radius: 0.5rem; }
+.cockpit-help summary { cursor: pointer; font-weight: 600; }
+.cockpit-help p { margin: 0.5rem 0 0; line-height: 1.4; }
+
 .wb-director {
   flex: 1;
   min-height: 0;

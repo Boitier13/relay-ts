@@ -261,7 +261,7 @@ onMounted(() => {
           <label for="bulk-playlist">An Playlist anhängen</label>
           <select id="bulk-playlist" v-model="bulkPlaylist">
             <option value="">Nicht anhängen</option>
-            <option v-for="playlist in store.playlists" :key="playlist.id" :value="playlist.id">
+            <option v-for="playlist in store.playlists" :key="playlist.id" :value="playlist.id" data-no-i18n>
               {{ playlist.name }}
             </option>
           </select>
@@ -270,7 +270,7 @@ onMounted(() => {
           <label for="bulk-account">TikTok-Konto</label>
           <select id="bulk-account" v-model="bulkAccount">
             <option value="">Standard (aktives Konto)</option>
-            <option v-for="acc in accounts" :key="acc.id" :value="acc.id">
+            <option v-for="acc in accounts" :key="acc.id" :value="acc.id" data-no-i18n>
               {{ acc.label }}{{ acc.active ? ' · aktiv' : '' }}
             </option>
           </select>
@@ -401,7 +401,7 @@ onMounted(() => {
               :class="{ 'row-active': streamer.status.active }"
             >
               <td data-label="Streamer" role="cell">
-                <div class="cell-title">
+                <div class="cell-title" data-no-i18n>
                   {{ streamer.name }}
                   <span v-if="streamer.preferred" class="badge tone-info badge-xs">Bevorzugt</span>
                   <span v-if="streamer.auto_start" class="badge tone-neutral badge-xs">Auto-Start</span>
@@ -558,7 +558,7 @@ onMounted(() => {
       @close="deleteTarget = null"
     >
       <p>
-        Möchtest du den Streamer <strong>{{ deleteTarget?.name }}</strong> wirklich löschen?
+        Möchtest du den Streamer <strong data-no-i18n>{{ deleteTarget?.name }}</strong> wirklich löschen?
       </p>
       <p class="muted small">Diese Aktion kann nicht rückgängig gemacht werden.</p>
       <template #footer>

@@ -222,7 +222,7 @@ onMounted(() => {
             @change="handleAccountChange"
           >
             <option value="">(Aktives Konto / Fallback)</option>
-            <option v-for="acc in accounts" :key="acc.id" :value="acc.id">
+            <option v-for="acc in accounts" :key="acc.id" :value="acc.id" data-no-i18n>
               {{ acc.label }} {{ acc.username ? `(@${acc.username})` : '' }} {{ acc.active ? '★' : '' }}
             </option>
           </select>

@@ -312,7 +312,7 @@ async function activate(streamer: Streamer): Promise<void> {
               <span class="dot" aria-hidden="true"></span>
             </span>
             <div class="live-menu-item-main">
-              <strong>{{ streamer.name }}</strong>
+              <strong data-no-i18n>{{ streamer.name }}</strong>
               <span class="live-menu-meta mono">{{ tiktokHandle(streamer) }}</span>
             </div>
             <span v-if="streamer.id === activeId" class="badge tone-success">Aktiv</span>
@@ -349,7 +349,7 @@ async function activate(streamer: Streamer): Promise<void> {
             :class="scene.id === (store.status?.active_scene_id ?? activeSceneId) ? 'btn-primary' : 'btn-ghost'"
             :disabled="busy !== null"
             @click="activateScene(scene)"
-          >
+           data-no-i18n>
             {{ scene.name }}
           </button>
         </div>

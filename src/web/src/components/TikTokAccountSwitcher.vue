@@ -71,7 +71,7 @@ defineExpose({
             :class="{ 'is-active': acc.active }"
           >
             <div class="account-meta">
-              <span class="account-title">
+              <span class="account-title" data-no-i18n>
                 {{ acc.label }}
                 <span v-if="acc.username" class="mono small muted">(@{{ acc.username }})</span>
               </span>

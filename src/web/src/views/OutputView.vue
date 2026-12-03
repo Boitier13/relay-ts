@@ -567,7 +567,7 @@ onMounted(() => {
             <tbody>
               <tr v-for="marker in fileMarkers" :key="marker.id" role="row">
                 <td class="mono">{{ formatOffset(marker.offset_seconds) }}</td>
-                <td>{{ marker.label }}</td>
+                <td data-no-i18n>{{ marker.label }}</td>
                 <td><span class="badge tone-neutral badge-xs">{{ marker.source }}</span></td>
                 <td>
                   <div class="row-actions">

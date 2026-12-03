@@ -65,19 +65,19 @@ export interface NavSection {
 export const SECTIONS: NavSection[] = [
   {
     id: 'live',
-    label: 'Live',
-    description: 'Cockpit, Steuerung und Discovery-Zapper',
+    label: 'Direct',
+    description: 'Cockpit, commandes et découverte de lives',
     to: '/',
     segments: [{ d: 'M3 12h3.5l2.5-7 4 14 2.5-7H21' }],
     tabs: [
       { label: 'Cockpit', to: '/' },
-      { label: 'Discovery', to: '/discovery' },
+      { label: 'Découverte', to: '/discovery' },
     ],
   },
   {
     id: 'inhalte',
-    label: 'Inhalte',
-    description: 'Streamer, Playlists und Medien',
+    label: 'Contenus',
+    description: 'Streameurs, playlists et médias',
     to: '/streamers',
     segments: [
       { d: 'M12 3 3 8l9 5 9-5-9-5z' },
@@ -85,18 +85,18 @@ export const SECTIONS: NavSection[] = [
       { d: 'M3 17l9 5 9-5' },
     ],
     tabs: [
-      { label: 'Streamer', to: '/streamers' },
+      { label: 'Streameurs', to: '/streamers' },
       { label: 'Playlists', to: '/playlists' },
-      { label: 'Medien', to: '/media' },
-      { label: 'Soundboard', to: '/soundboard' },
-      { label: 'Zeitplan', to: '/schedules' },
-      { label: 'Automation', to: '/automations' },
+      { label: 'Médias', to: '/media' },
+      { label: 'Table de sons', to: '/soundboard' },
+      { label: 'Planification', to: '/schedules' },
+      { label: 'Automatisations', to: '/automations' },
     ],
   },
   {
     id: 'studio',
     label: 'Studio',
-    description: 'Overlays und YouTube',
+    description: 'Incrustations et YouTube',
     to: '/overlays',
     segments: [
       { d: 'M3 5h18v11H3z' },
@@ -104,24 +104,24 @@ export const SECTIONS: NavSection[] = [
       { d: 'm10.5 8.5 4.5 2.5-4.5 2.5z', fill: true },
     ],
     tabs: [
-      { label: 'Overlays', to: '/overlays' },
+      { label: 'Incrustations', to: '/overlays' },
       { label: 'YouTube', to: '/youtube' },
-      { label: 'Ausgabe', to: '/output' },
+      { label: 'Sortie', to: '/output' },
     ],
   },
   {
     id: 'system',
-    label: 'System',
-    description: 'Einstellungen und Logs',
+    label: 'Système',
+    description: 'Réglages et journaux',
     to: '/settings',
     segments: [
       { d: 'M4 6h16M4 12h16M4 18h16' },
       { d: 'M8 4v4M16 10v4M7 16v4' },
     ],
     tabs: [
-      { label: 'Einstellungen', to: '/settings' },
-      { label: 'Logs', to: '/logs' },
-      { label: 'Diagnose', to: '/diagnostics' },
+      { label: 'Réglages', to: '/settings' },
+      { label: 'Journaux', to: '/logs' },
+      { label: 'Diagnostic', to: '/diagnostics' },
     ],
   },
 ];

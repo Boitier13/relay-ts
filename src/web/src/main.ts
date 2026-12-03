@@ -5,10 +5,12 @@ import { setUnauthorizedHandler } from '@/src/api/client';
 import { resetSession } from '@/src/composables/useStore';
 import { initTheme } from '@/src/composables/useTheme';
 import { initPwa } from '@/src/composables/usePwa';
+import { startFrenchLocalization } from '@/src/i18n';
 import '@/src/styles/index.css';
 
 initTheme();
 initPwa();
+startFrenchLocalization();
 
 setUnauthorizedHandler(() => {
   const current = router.currentRoute.value;

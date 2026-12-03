@@ -167,7 +167,7 @@ onMounted(() => {
           <tbody>
             <tr v-for="key in keys" :key="key.id">
               <td class="key-name-cell">
-                <strong>{{ key.name }}</strong>
+                <strong data-no-i18n>{{ key.name }}</strong>
                 <span class="mono small muted">{{ key.prefix }}</span>
               </td>
               <td>

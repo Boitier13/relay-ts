@@ -54,7 +54,7 @@ export function formatNumber(
   fallback = '–',
 ): string {
   if (value == null || !Number.isFinite(value)) return fallback;
-  return value.toLocaleString('de-DE', {
+  return value.toLocaleString('fr-FR', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -93,7 +93,7 @@ export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '–';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString('de-DE', {
+  return date.toLocaleString('fr-FR', {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -106,7 +106,7 @@ export function formatClockTime(iso: string | null | undefined): string {
   if (!iso) return '–';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleTimeString('de-DE', {
+  return date.toLocaleTimeString('fr-FR', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',

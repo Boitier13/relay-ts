@@ -26,8 +26,8 @@ export default defineConfig({
       manifest: {
         name: 'RELAY Cockpit',
         short_name: 'RELAY',
-        description: 'TikTok zu YouTube Restreamer Cockpit',
-        lang: 'de',
+        description: 'Cockpit de retransmission TikTok vers YouTube',
+        lang: 'fr',
         start_url: '/#/',
         scope: '/',
         display: 'standalone',
@@ -53,20 +53,20 @@ export default defineConfig({
         ],
         shortcuts: [
           {
-            name: 'Live',
-            short_name: 'Live',
+            name: 'Direct',
+            short_name: 'Direct',
             url: '/#/',
             icons: [{ src: '/icons/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
-            name: 'Overlays',
-            short_name: 'Overlays',
+            name: 'Incrustations',
+            short_name: 'Incrustations',
             url: '/#/overlays',
             icons: [{ src: '/icons/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
-            name: 'Logs',
-            short_name: 'Logs',
+            name: 'Journaux',
+            short_name: 'Journaux',
             url: '/#/logs',
             icons: [{ src: '/icons/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
           },

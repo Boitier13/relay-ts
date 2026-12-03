@@ -78,7 +78,7 @@ const soundboardPads = computed(() => (store.soundboard?.sounds ?? []).filter((s
             class="widget-hit"
             :title="`${hit.display_name} im Zapper vorhören`"
             @click="openHit(hit.handle)"
-          >
+           data-no-i18n>
             {{ hit.display_name }}
           </button>
           <span class="mono">{{ hit.viewers === null ? '–' : formatNumber(hit.viewers) }}</span>
@@ -179,7 +179,7 @@ const soundboardPads = computed(() => (store.soundboard?.sounds ?? []).filter((s
           type="button"
           class="widget-hit"
           @click="api.soundboard.play(pad.id)"
-        >
+         data-no-i18n>
           {{ pad.name }}
         </button>
       </div>

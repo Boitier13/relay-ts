@@ -536,7 +536,7 @@ onBeforeUnmount(() => {
           <span class="online-indicator is-online" aria-hidden="true">
             <span class="dot"></span>
           </span>
-          <span class="deck-streamer-name">{{ streamer.name }}</span>
+          <span class="deck-streamer-name" data-no-i18n>{{ streamer.name }}</span>
           <span v-if="streamer.id === activeId" class="badge tone-success">Aktiv</span>
           <span v-else class="deck-streamer-action">{{ activeId ? 'Wechseln' : 'Starten' }}</span>
         </button>
@@ -579,7 +579,7 @@ onBeforeUnmount(() => {
           :disabled="busy !== null"
           @click="run(`sb:${sound.id}`, () => api.soundboard.play(sound.id), `Spiele ${sound.name}.`)"
         >
-          <span class="deck-streamer-name">{{ sound.name }}</span>
+          <span class="deck-streamer-name" data-no-i18n>{{ sound.name }}</span>
           <span class="deck-streamer-action">{{ sound.kind === 'music' ? 'Musik' : 'SFX' }}</span>
         </button>
       </div>
@@ -600,7 +600,7 @@ onBeforeUnmount(() => {
           :disabled="busy !== null"
           @click="activateScene(scene)"
         >
-          <span class="deck-streamer-name">{{ scene.name }}</span>
+          <span class="deck-streamer-name" data-no-i18n>{{ scene.name }}</span>
           <span v-if="scene.id === status?.active_scene_id" class="badge tone-success">Aktiv</span>
           <span v-else class="deck-streamer-action">Wechseln</span>
         </button>
@@ -612,7 +612,7 @@ onBeforeUnmount(() => {
         <h2 id="deck-playlist-title">Playlist</h2>
         <span class="mono muted">{{ activePlaylist.index + 1 }}/{{ activePlaylist.total }}</span>
       </div>
-      <p class="deck-playlist-name">{{ activePlaylist.name }}</p>
+      <p class="deck-playlist-name" data-no-i18n>{{ activePlaylist.name }}</p>
       <div class="deck-playlist-actions">
         <button
           type="button"

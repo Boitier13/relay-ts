@@ -394,7 +394,7 @@ onBeforeUnmount(() => {
       <article v-for="playlist in store.playlists" :key="playlist.id" class="card playlist-card" :class="{ 'is-active': isActive(playlist) }">
         <div class="card-head">
           <div>
-            <h2 class="card-title">{{ playlist.name }}</h2>
+            <h2 class="card-title" data-no-i18n>{{ playlist.name }}</h2>
             <p class="card-sub mono">{{ playlist.id }}</p>
           </div>
           <div class="card-badges">
@@ -491,7 +491,7 @@ onBeforeUnmount(() => {
     </div>
 
     <p v-if="activePlaylist" class="muted small">
-      Aktive Playlist: <strong>{{ activePlaylist.name }}</strong> · Kanal
+      Aktive Playlist: <strong data-no-i18n>{{ activePlaylist.name }}</strong> · Kanal
       {{ activePlaylist.index + 1 }} von {{ activePlaylist.total }}
     </p>
 
@@ -599,7 +599,7 @@ onBeforeUnmount(() => {
             <label class="sr-only" for="playlist-streamer-pick">Vorhandenen Streamer wählen</label>
             <select id="playlist-streamer-pick" v-model="selectedStreamer">
               <option value="">Streamer auswählen…</option>
-              <option v-for="streamer in store.streamers" :key="streamer.id" :value="streamer.id">
+              <option v-for="streamer in store.streamers" :key="streamer.id" :value="streamer.id" data-no-i18n>
                 {{ streamer.name }} (@{{ streamer.tiktok.replace(/^@/, '') }})
               </option>
             </select>
@@ -682,7 +682,7 @@ onBeforeUnmount(() => {
       size="sm"
       @close="deleteTarget = null"
     >
-      <p>Soll die Playlist <strong>{{ deleteTarget?.name }}</strong> wirklich gelöscht werden?</p>
+      <p>Soll die Playlist <strong data-no-i18n>{{ deleteTarget?.name }}</strong> wirklich gelöscht werden?</p>
       <template #footer>
         <button type="button" class="btn btn-ghost" :disabled="deleting" @click="deleteTarget = null">Abbrechen</button>
         <button type="button" class="btn btn-danger" :disabled="deleting" @click="confirmDelete">

@@ -57,7 +57,7 @@ function isFallbackAvatar(): boolean {
 
       <div class="hit-meta">
         <div class="name-row">
-          <h2 class="hit-name" :title="hit.display_name">{{ hit.display_name }}</h2>
+          <h2 class="hit-name" :title="hit.display_name" data-no-i18n>{{ hit.display_name }}</h2>
           <span class="source-tag">{{ hit.source }}</span>
         </div>
         <a
@@ -76,7 +76,7 @@ function isFallbackAvatar(): boolean {
     </div>
 
     <div class="hit-body">
-      <p v-if="hit.title" class="hit-title" :title="hit.title">
+      <p v-if="hit.title" class="hit-title" :title="hit.title" data-no-i18n>
         {{ hit.title }}
       </p>
       <p v-else-if="hit.bio" class="hit-bio">
@@ -91,7 +91,7 @@ function isFallbackAvatar(): boolean {
           {{ hit.live ? 'LIVE' : 'OFFLINE' }}
         </span>
         <span v-if="hit.viewers !== null" class="viewers-count">
-          👥 {{ hit.viewers.toLocaleString('de-DE') }}
+          👥 {{ hit.viewers.toLocaleString('fr-FR') }}
         </span>
         <button
           v-if="hit.live"

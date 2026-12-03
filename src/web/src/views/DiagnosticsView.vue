@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
                 >
                   {{ rec.level === 'warning' ? 'WARNUNG' : rec.level === 'recommendation' ? 'EMPFEHLUNG' : 'OPTIMAL' }}
                 </span>
-                <strong class="rec-title">{{ rec.title }}</strong>
+                <strong class="rec-title" data-no-i18n>{{ rec.title }}</strong>
               </div>
               <p class="rec-message">{{ rec.message }}</p>
             </div>
@@ -497,7 +497,7 @@ onBeforeUnmount(() => {
     >
       <div class="stack">
         <p>
-          Möchtest du das Backup <strong>{{ selectedBackupFile?.name }}</strong> wirklich einspielen?
+          Möchtest du das Backup <strong data-no-i18n>{{ selectedBackupFile?.name }}</strong> wirklich einspielen?
         </p>
         <p class="muted small">
           Vor dem Entpacken wird automatisch ein Rollback-Archiv unter <code>data/backups/</code> angelegt.

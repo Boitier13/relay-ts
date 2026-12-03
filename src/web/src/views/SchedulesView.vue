@@ -262,7 +262,7 @@ onMounted(() => {
           <div v-if="draft.action === 'start_streamer'" class="field">
             <label for="sched-target-streamer">Streamer</label>
             <select id="sched-target-streamer" v-model="draft.target_id">
-              <option v-for="s in store.streamers" :key="s.id" :value="s.id">
+              <option v-for="s in store.streamers" :key="s.id" :value="s.id" data-no-i18n>
                 {{ s.name }} ({{ s.id }})
               </option>
             </select>
@@ -270,7 +270,7 @@ onMounted(() => {
           <div v-else-if="draft.action === 'start_playlist'" class="field">
             <label for="sched-target-playlist">Playlist</label>
             <select id="sched-target-playlist" v-model="draft.target_id">
-              <option v-for="p in store.playlists" :key="p.id" :value="p.id">
+              <option v-for="p in store.playlists" :key="p.id" :value="p.id" data-no-i18n>
                 {{ p.name }} ({{ p.id }})
               </option>
             </select>

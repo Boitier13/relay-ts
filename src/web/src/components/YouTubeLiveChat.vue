@@ -92,7 +92,7 @@ async function pollOnce(): Promise<void> {
     offline.value = page.offline;
     nextPageToken.value = page.next_page_token;
     appendMessages(page.messages);
-    lastUpdatedAt.value = new Date().toLocaleTimeString('de-DE', {
+    lastUpdatedAt.value = new Date().toLocaleTimeString('fr-FR', {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -118,7 +118,7 @@ function onVisibilityChange(): void {
 function formatTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
 
 onMounted(() => {
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
           v-model="selectedId"
           @change="resetChat()"
         >
-          <option v-for="item in liveBroadcasts" :key="item.id" :value="item.id">
+          <option v-for="item in liveBroadcasts" :key="item.id" :value="item.id" data-no-i18n>
             {{ item.title || item.id }}
           </option>
         </select>
@@ -184,12 +184,12 @@ onBeforeUnmount(() => {
         <div v-for="msg in messages" :key="msg.id" class="yt-chat-row">
           <span class="mono muted yt-chat-time">{{ formatTime(msg.published_at) }}</span>
           <span class="yt-chat-author">
-            <strong>{{ msg.author }}</strong>
+            <strong data-no-i18n>{{ msg.author }}</strong>
             <span v-if="msg.is_owner" class="badge badge-xs tone-success">Host</span>
             <span v-else-if="msg.is_moderator" class="badge badge-xs tone-info">Mod</span>
             <span v-else-if="msg.is_sponsor" class="badge badge-xs tone-warn">Mitglied</span>
           </span>
-          <span class="yt-chat-text">{{ msg.text }}</span>
+          <span class="yt-chat-text" data-no-i18n>{{ msg.text }}</span>
         </div>
       </div>
 

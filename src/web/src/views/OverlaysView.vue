@@ -935,7 +935,7 @@ onBeforeUnmount(() => {
             <label for="studio-scene-select">Gespeicherte Szene</label>
             <select id="studio-scene-select" v-model="selectedSceneId" :disabled="sceneBusy || scenes.length === 0">
               <option value="" disabled>{{ scenes.length ? 'Szene wählen…' : 'Noch keine Szenen' }}</option>
-              <option v-for="scene in scenes" :key="scene.id" :value="scene.id">
+              <option v-for="scene in scenes" :key="scene.id" :value="scene.id" data-no-i18n>
                 {{ scene.name }}{{ scene.id === activeSceneId ? ' (aktiv)' : '' }}
               </option>
             </select>
