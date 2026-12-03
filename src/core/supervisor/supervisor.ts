@@ -635,9 +635,9 @@ export class Supervisor {
       this.sinkController.running &&
       previousKey === options.key &&
       this.sinkController.signature === signature;
-    const offset = reusable ? this.sourceSession.nextOffset() : 0;
 
     await this.stopSourceAndChatLocked();
+    const offset = reusable ? this.sourceSession.nextOffset() : 0;
     this.media.start(file, seekSeconds, probe.duration);
 
     if (!reusable) {

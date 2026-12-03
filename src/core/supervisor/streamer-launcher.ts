@@ -157,9 +157,9 @@ export class StreamerLauncher {
       this.deps.sinkController.running &&
       previousKey === key &&
       this.deps.sinkController.signature === signature;
-    const timestampOffset = reusable ? this.deps.sourceSession.nextOffset() : 0;
 
     await this.deps.stopSourceAndChat();
+    const timestampOffset = reusable ? this.deps.sourceSession.nextOffset() : 0;
 
     if (!reusable) {
       this.deps.buffer.reset();

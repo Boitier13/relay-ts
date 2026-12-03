@@ -77,7 +77,7 @@ export function buildSourceCommand(options: SourceCommandOptions): string[] {
     'pipe:1',
     '-nostats',
     '-stats_period',
-    '5',
+    '1',
     '-fflags',
     '+genpts',
   ];
@@ -89,6 +89,10 @@ export function buildSourceCommand(options: SourceCommandOptions): string[] {
     args.push('-re', '-i', stream.url);
   } else if (isRtmp) {
     args.push(
+      '-readrate',
+      '1.02',
+      '-readrate_catchup',
+      '1.08',
       '-rw_timeout',
       '15000000',
       '-i',
@@ -96,6 +100,10 @@ export function buildSourceCommand(options: SourceCommandOptions): string[] {
     );
   } else {
     args.push(
+      '-readrate',
+      '1.02',
+      '-readrate_catchup',
+      '1.08',
       '-rw_timeout',
       '15000000',
       '-reconnect',
@@ -284,6 +292,10 @@ export function buildSinkCommand(options: SinkCommandOptions): string[] {
     '-nostats',
     '-stats_period',
     '5',
+    '-readrate',
+    '1.02',
+    '-readrate_catchup',
+    '1.08',
     '-fflags',
     '+genpts+discardcorrupt',
     '-err_detect',

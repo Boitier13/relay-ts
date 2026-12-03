@@ -30,6 +30,7 @@ export class SourceSession {
   private resolvingValue = false;
   private producerOffset = 0;
   private producerStartedAt: number | null = null;
+  private lastOutputTimeSeconds: number | null = null;
 
   constructor(deps: SourceSessionDeps) {
     this.source = deps.source;
@@ -100,11 +101,16 @@ export class SourceSession {
     offset: number,
     seekSeconds = 0,
   ): void {
+    this.lastOutputTimeSeconds = null;
     this.source.start(streamer, stream, forceReencode, offset, seekSeconds);
   }
 
   async stop(): Promise<void> {
     if (!this.source.running && !this.source.currentStreamer) return;
+    const outTime = this.source.outputTimeSeconds;
+    if (outTime !== null && Number.isFinite(outTime) && outTime >= 0) {
+      this.lastOutputTimeSeconds = outTime;
+    }
     this.stoppingValue += 1;
     try {
       await this.source.stop();
@@ -149,16 +155,24 @@ export class SourceSession {
   nextOffset(): number {
     if (this.producerStartedAt === null) return this.producerOffset;
     const elapsed = Math.max(0, (Date.now() - this.producerStartedAt) / 1000);
-    return Math.round((this.producerOffset + Math.max(2, elapsed + 1)) * 1000) / 1000;
+    // Cap the offset using actual produced media time when available so a
+    // stalled/buffering source does not cause a multi-second PTS jump on switch.
+    const mediaElapsed =
+      this.lastOutputTimeSeconds !== null
+        ? Math.min(elapsed, this.lastOutputTimeSeconds + 1.0)
+        : elapsed;
+    return Math.round((this.producerOffset + Math.max(2, mediaElapsed + 1)) * 1000) / 1000;
   }
 
   markProducerStarted(offset: number): void {
     this.producerOffset = offset;
     this.producerStartedAt = Date.now();
+    this.lastOutputTimeSeconds = null;
   }
 
   resetTimeline(): void {
     this.producerOffset = 0;
     this.producerStartedAt = null;
+    this.lastOutputTimeSeconds = null;
   }
 }

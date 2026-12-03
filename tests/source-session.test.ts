@@ -83,4 +83,16 @@ describe('source session', () => {
     expect(session.resolving).toBe(false);
     expect(session.stopping).toBe(0);
   });
+
+  it('caps nextOffset using captured outputTimeSeconds after a stalled source stops', async () => {
+    vi.useFakeTimers({ now: 0 });
+    const { session, source } = setup();
+    session.start(streamer, stream, false, 0);
+    session.markProducerStarted(0);
+    // Simulate 30s wall-clock elapsed while the source only produced 12s of media.
+    source.outputTimeSeconds = 12;
+    vi.advanceTimersByTime(30_000);
+    await session.stop();
+    expect(session.nextOffset()).toBe(14);
+  });
 });
