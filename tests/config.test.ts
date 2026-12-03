@@ -59,6 +59,29 @@ describe('config loader', () => {
     expect(config.settings.pause.grace_seconds).toBe(3);
   });
 
+  it('accepts the low-power 16:9 landscape profile', () => {
+    const dir = tempDir();
+    const config = loadConfig({
+      cwd: dir,
+      env: {
+        OUTPUT_RESOLUTION: '640x360',
+        OUTPUT_FPS: '20',
+        VIDEO_BITRATE: '1500',
+        AUDIO_BITRATE: '96',
+        X264_PRESET: 'ultrafast',
+        VIDEO_ENCODER: 'libx264',
+      },
+    });
+    expect(config.settings.video).toMatchObject({
+      resolution: '640x360',
+      fps: 20,
+      video_bitrate: 1500,
+      audio_bitrate: 96,
+      preset: 'ultrafast',
+      encoder: 'libx264',
+    });
+  });
+
   it('keeps persisted settings unless env overrides are explicitly enabled', () => {
     const persisted = { video: { fps: 25 } };
     applyEnvSettings(persisted, { OUTPUT_FPS: '30' });

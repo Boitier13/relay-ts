@@ -250,7 +250,7 @@ startup.
 | --------------------------------- | ------------------------------------------------------------ | -------------- |
 | `RELAY_PORT`                      | Ingest port (playback = port + 1)                            | `12345`        |
 | `RELAY_DELAY_SECONDS`             | Delay in seconds (`0` = disabled)                            | `30`           |
-| `OUTPUT_RESOLUTION`               | `720x1280`, `1280x720`, `1080x1920`, `1920x1080`, `1600x900` | `720x1280`     |
+| `OUTPUT_RESOLUTION`               | `640x360`, `720x1280`, `1280x720`, `1080x1920`, `1920x1080`, `1600x900` | `720x1280`     |
 | `OUTPUT_FPS`                      | Output frame rate                                            | `25`           |
 | `VIDEO_BITRATE` / `AUDIO_BITRATE` | Bitrate in kbit/s                                            | `4000` / `128` |
 | `X264_PRESET`                     | `ultrafast` … `medium`                                       | `veryfast`     |
@@ -365,6 +365,28 @@ earnings:
 Changes are written atomically with mode `0600`. Secrets are masked as
 `api_key_set` in API responses and preserved during partial updates. Overlays
 are global across all streamers.
+
+### Low-Power Landscape Profile
+
+For older CPUs, the dashboard's **Video → PC-Sparprofil (360p)** button applies
+a YouTube-compatible 16:9 profile: `640x360`, 20 FPS, 1500 kbit/s video,
+96 kbit/s audio and `ultrafast`. It keeps the regular re-encoded sink, so pause
+screens and reconnect handling remain available.
+
+```yaml
+video:
+  resolution: 640x360
+  fps: 20
+  video_bitrate: 1500
+  audio_bitrate: 96
+  preset: ultrafast
+  tune: zerolatency
+  encoder: libx264
+```
+
+For the TikTok source, use `quality: 360p` and `video_mode: copy`, and disable
+overlays/soundboard when every bit of CPU headroom matters. This reduces load
+substantially, but a stable real-time encode still depends on the CPU.
 
 ---
 

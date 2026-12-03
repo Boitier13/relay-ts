@@ -10,7 +10,7 @@ streamers:
     # youtube_key: xxxx-xxxx-xxxx-xxxx-xxxx
     # ... oder über eine Umgebungsvariable:
     youtube_key_env: YOUTUBE_STREAM_KEY_BEISPIEL
-    quality: best          # best | 1080p | 720p | 480p | 360p
+    quality: best          # best | 1080p | 720p | 480p | 360p (PC-Sparprofil)
     auto_start: false
     preferred: false
     enabled: true

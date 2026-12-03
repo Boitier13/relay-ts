@@ -225,6 +225,35 @@ describe('ffmpeg command builders', () => {
     expect(line).not.toContain('-rw_timeout 15000000 -f mpegts');
   });
 
+  it('builds the low-power 16:9 landscape profile for weak CPUs', () => {
+    const args = buildSinkCommand({
+      media,
+      settings: {
+        ...DEFAULT_SETTINGS,
+        video: {
+          ...DEFAULT_SETTINGS.video,
+          resolution: '640x360',
+          fps: 20,
+          video_bitrate: 1500,
+          audio_bitrate: 96,
+          preset: 'ultrafast',
+          tune: 'zerolatency',
+          encoder: 'libx264',
+        },
+      },
+      key: 'abc-def',
+      relay,
+    });
+    const line = args.join(' ');
+    expect(line).toContain('scale=640:360:force_original_aspect_ratio=decrease');
+    expect(line).toContain('pad=640:360:');
+    expect(line).toContain('fps=20');
+    expect(line).toContain('-preset ultrafast');
+    expect(line).toContain('-b:v 1500k');
+    expect(line).toContain('-g 40');
+    expect(line).toContain('-b:a 96k');
+  });
+
   it('applies the configurable sink rw_timeout (default 15s, custom 45s)', () => {
     const defaults = buildSinkCommand({
       media,

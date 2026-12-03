@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const POSITIONS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
 export const QUALITIES = ['best', '1080p', '720p', '480p', '360p'] as const;
 export const RESOLUTIONS = [
+  '640x360',
   '720x1280',
   '1280x720',
   '1080x1920',

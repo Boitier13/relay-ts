@@ -29,6 +29,7 @@ defineProps<{
 
 defineEmits<{
   (e: 'save'): void;
+  (e: 'apply-low-power'): void;
 }>();
 </script>
 
@@ -56,13 +57,29 @@ defineEmits<{
     <div class="settings-body">
       <div class="settings-grid">
         <div class="field">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            @click="$emit('apply-low-power')"
+          >
+            PC-Sparprofil (360p)
+          </button>
+          <p class="field-hint">
+            640x360 (16:9), 20 FPS, 1500 kbit/s, Audio 96 kbit/s, Ultrafast. Quelle
+            zusätzlich auf 360p stellen; Overlays und Soundboard deaktivieren.
+          </p>
+        </div>
+        <div class="field">
           <label for="video-resolution">Auflösung</label>
           <select id="video-resolution" v-model="video.resolution">
             <option v-for="resolution in resolutions" :key="resolution" :value="resolution">
               {{ resolution }}
             </option>
           </select>
-          <p class="field-hint">Hochkant: 720x1280 oder 1080x1920 · Querformat: 1280x720 oder 1920x1080</p>
+          <p class="field-hint">
+            PC-Sparprofil: 640x360 · Hochkant: 720x1280 oder 1080x1920 · Querformat:
+            1280x720 oder 1920x1080
+          </p>
         </div>
         <div class="field">
           <label for="video-fps">FPS</label>

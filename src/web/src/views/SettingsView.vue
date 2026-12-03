@@ -51,6 +51,7 @@ const { pushToast } = useToast();
 const { store } = useStore();
 
 const RESOLUTIONS = [
+  '640x360',
   '720x1280',
   '1280x720',
   '1080x1920',
@@ -500,6 +501,22 @@ async function checkOnline(): Promise<void> {
   }
 }
 
+function applyLowPowerProfile(): void {
+  const current = form.value;
+  if (!current) return;
+  current.video.resolution = '640x360';
+  current.video.fps = 20;
+  current.video.video_bitrate = 1500;
+  current.video.audio_bitrate = 96;
+  current.video.preset = 'ultrafast';
+  current.video.tune = 'zerolatency';
+  current.video.encoder = 'libx264';
+  pushToast(
+    'PC-Sparprofil angewendet: 640x360, 20 FPS, 1500 kbit/s, Ultrafast.',
+    'success',
+  );
+}
+
 async function saveSection(section: EditableSettingsSectionId): Promise<void> {
   const current = form.value;
   if (!current || !baseline.value || busySaving.value) return;
@@ -642,6 +659,7 @@ onBeforeUnmount(() => {
         :saving="savingSection === 'video'"
         :busy-saving="busySaving"
         @save="saveSection('video')"
+        @apply-low-power="applyLowPowerProfile"
       />
 
       <SettingsAudioCard
