@@ -157,11 +157,11 @@ export class SourceSession {
     const elapsed = Math.max(0, (Date.now() - this.producerStartedAt) / 1000);
     // Cap the offset using actual produced media time when available so a
     // stalled/buffering source does not cause a multi-second PTS jump on switch.
-    const mediaElapsed =
-      this.lastOutputTimeSeconds !== null
-        ? Math.min(elapsed, this.lastOutputTimeSeconds + 1.0)
-        : elapsed;
-    return Math.round((this.producerOffset + Math.max(2, mediaElapsed + 1)) * 1000) / 1000;
+    if (this.lastOutputTimeSeconds !== null) {
+      const mediaElapsed = Math.min(elapsed, this.lastOutputTimeSeconds + 0.5);
+      return Math.round((this.producerOffset + Math.max(0.2, mediaElapsed + 0.1)) * 1000) / 1000;
+    }
+    return Math.round((this.producerOffset + Math.max(2, elapsed + 1)) * 1000) / 1000;
   }
 
   markProducerStarted(offset: number): void {

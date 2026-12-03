@@ -93,6 +93,6 @@ describe('source session', () => {
     source.outputTimeSeconds = 12;
     vi.advanceTimersByTime(30_000);
     await session.stop();
-    expect(session.nextOffset()).toBe(14);
+    expect(session.nextOffset()).toBe(12.6);
   });
 });
