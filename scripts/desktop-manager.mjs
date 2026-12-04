@@ -17,6 +17,7 @@ const hash = createHash('sha256').update(root.toLowerCase()).digest('hex').slice
 const pipe = process.platform === 'win32' ? `\\\\.\\pipe\\blr-${hash}` : join(controlDir, 'control.sock');
 const delay = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const messages = {
+  started: 'BLR a démarré la retransmission. Vérifiez la réception dans YouTube Studio.',
   source_interrupted: 'Le live TikTok est interrompu ou terminé. BLR essaie de se reconnecter.',
   source_resumed: 'La source TikTok est de nouveau disponible.',
   output_interrupted: 'La sortie vers YouTube est interrompue. Vérifiez BLR et YouTube Studio.',

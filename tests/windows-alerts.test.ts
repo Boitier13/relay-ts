@@ -11,6 +11,11 @@ function snapshot(overrides: Partial<StatusSnapshot> = {}): StatusSnapshot {
 }
 
 describe('notifications de bureau', () => {
+  it('signale le démarrage sans affirmer que YouTube reçoit le flux', () => {
+    const tracker = new WindowsAlertTracker();
+    tracker.update(snapshot({ state: 'starting' }));
+    expect(tracker.update(snapshot())).toEqual(['started']);
+  });
   it('ne confond pas une interruption avec une fin confirmée et évite les doublons', () => {
     const tracker = new WindowsAlertTracker();
     expect(tracker.update(snapshot())).toEqual([]);

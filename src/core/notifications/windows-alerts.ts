@@ -1,7 +1,7 @@
 import type { StatusSnapshot } from '../events.js';
 
 /** Fixed messages only: no URLs, keys or creator data are sent to Windows. */
-export type WindowsAlert = 'source_interrupted' | 'source_resumed' | 'output_interrupted' | 'output_resumed' | 'recording_interrupted' | 'recording_resumed' | 'recording_error' | 'stopped' | 'error';
+export type WindowsAlert = 'started' | 'source_interrupted' | 'source_resumed' | 'output_interrupted' | 'output_resumed' | 'recording_interrupted' | 'recording_resumed' | 'recording_error' | 'stopped' | 'error';
 
 export class WindowsAlertTracker {
   private previous: StatusSnapshot | undefined;
@@ -14,6 +14,7 @@ export class WindowsAlertTracker {
     this.previous = current;
     if (!previous) return [];
     const result: WindowsAlert[] = [];
+    if (previous.state === 'starting' && current.state === 'live' && !this.sourceInterrupted) result.push('started');
     const interrupted = current.state === 'reconnecting' || Boolean(current.disconnect_protection?.active);
     if (interrupted && !this.sourceInterrupted) {
       this.sourceInterrupted = true;
