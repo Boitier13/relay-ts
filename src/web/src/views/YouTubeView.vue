@@ -184,8 +184,8 @@ async function saveGlobalKey(options?: { clearKey?: boolean; enabled?: boolean }
     await refreshStreamers().catch(() => undefined);
     pushToast(
       options?.clearKey
-        ? 'Globaler YouTube-Key gelöscht.'
-        : 'Globaler YouTube-Stream-Key gespeichert.',
+        ? 'Clé YouTube globale supprimée.'
+        : 'Clé YouTube globale enregistrée.',
       'success',
     );
   } catch (err) {
@@ -525,16 +525,16 @@ onMounted(async () => {
       <section v-if="!status.configured" class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Google-Client fehlt</h2>
-            <p class="card-sub">Ohne Client ist keine Verbindung möglich.</p>
+            <h2 class="card-title">Connexion Google non configurée</h2>
+            <p class="card-sub">La connexion Google est facultative pour diffuser avec une clé YouTube.</p>
           </div>
           <span class="badge tone-warning">Nicht konfiguriert</span>
         </div>
         <div class="stack">
           <p class="muted">
-            Trage in <code>.env</code> <code>GOOGLE_CLIENT_ID</code>,
-            <code>GOOGLE_CLIENT_SECRET</code> und <code>GOOGLE_REDIRECT_URI</code> ein und starte
-            RELAY neu. Die Redirect-URI muss im Google-Client exakt hinterlegt sein.
+            Pour gérer les directs YouTube depuis RELAY, configure <code>GOOGLE_CLIENT_ID</code>,
+            <code>GOOGLE_CLIENT_SECRET</code> et <code>GOOGLE_REDIRECT_URI</code> dans <code>.env</code>,
+            puis redémarre RELAY. L’adresse de redirection doit correspondre exactement à celle du client Google.
           </p>
         </div>
       </section>
@@ -607,7 +607,7 @@ onMounted(async () => {
       <section class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Globaler YouTube-Stream-Key</h2>
+            <h2 class="card-title">Clé de diffusion YouTube globale</h2>
             <p class="card-sub">
               Überschreibt bei Aktivierung alle individuellen Streamer-Keys mit einem zentralen
               Ingest-Key.
@@ -636,7 +636,7 @@ onMounted(async () => {
           <ToggleField
             :model-value="globalKeyEnabled"
             label="Globalen Stream-Key verwenden"
-            description="Alle Streamer senden auf den globalen YouTube-Key."
+            description="Tous les créateurs utilisent cette clé YouTube lorsqu’elle est activée."
             :disabled="globalKeySaving"
             @update:model-value="
               globalKeyEnabled = $event;
@@ -654,7 +654,7 @@ onMounted(async () => {
                 autocomplete="new-password"
                 :placeholder="
                   globalKeySet
-                    ? 'Gespeichert – zum Ändern neuen Key eingeben'
+                    ? 'Enregistrée : saisir une nouvelle clé pour la modifier'
                     : 'xxxx-xxxx-xxxx-xxxx-xxxx'
                 "
                 :disabled="globalKeySaving"
@@ -667,7 +667,7 @@ onMounted(async () => {
                 @click="saveGlobalKey()"
               >
                 <span v-if="globalKeySaving" class="spinner" aria-hidden="true"></span>
-                Key speichern
+                Enregistrer la clé
               </button>
               <button
                 v-if="globalKeySet"

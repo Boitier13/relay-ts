@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
         @click="openOmniSearch"
       >
         <kbd class="header-kbd">⌘K</kbd>
-        <span class="hide-xs">CMD</span>
+        <span class="hide-xs">Recherche</span>
       </button>
 
       <!-- Mobile-only 3-Dots More Menu Trigger -->
@@ -246,8 +246,9 @@ onBeforeUnmount(() => {
             >
               <span class="menu-item-icon" aria-hidden="true">👤</span>
               <div class="menu-item-text">
-                <span class="menu-item-title">TikTok-Konto</span>
-                <span class="menu-item-sub mono">{{ activeAccount ? activeAccount.label : 'Kein Konto aktiv' }}</span>
+                <span class="menu-item-title">Compte TikTok</span>
+                <span v-if="activeAccount" class="menu-item-sub mono" data-no-i18n>{{ activeAccount.label }}</span>
+                <span v-else class="menu-item-sub mono">Aucun compte actif</span>
               </div>
               <span class="menu-item-arrow" aria-hidden="true">›</span>
             </button>
@@ -264,7 +265,7 @@ onBeforeUnmount(() => {
               <span class="menu-item-icon" aria-hidden="true">🎛</span>
               <div class="menu-item-text">
                 <span class="menu-item-title">Stream-Deck</span>
-                <span class="menu-item-sub">Vollbild-Touch-Regie</span>
+                <span class="menu-item-sub">Commandes tactiles en plein écran</span>
               </div>
             </button>
 

@@ -73,9 +73,9 @@ export function useTheme() {
     preference,
     themeLabel: computed(() => {
       if (preference.value === 'auto') {
-        return `Auto (${theme.value === 'light' ? 'Amber' : 'Neon'})`;
+        return `Automatique (${theme.value === 'light' ? 'Ambre' : 'Néon'})`;
       }
-      return preference.value === 'light' ? 'Amber' : 'Neon';
+      return preference.value === 'light' ? 'Ambre' : 'Néon';
     }),
     toggleTheme,
     applyTheme: applyPreference,

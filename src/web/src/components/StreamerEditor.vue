@@ -24,7 +24,7 @@ const emit = defineEmits<{
 }>();
 
 const QUALITY_OPTIONS: { value: StreamQuality; label: string }[] = [
-  { value: 'best', label: 'Beste verfügbare' },
+  { value: 'best', label: 'Meilleure qualité disponible' },
   { value: '1080p', label: '1080p' },
   { value: '720p', label: '720p' },
   { value: '480p', label: '480p' },
@@ -71,7 +71,7 @@ const initialSnapshot = JSON.stringify(form);
 const dirty = computed(() => props.open && JSON.stringify(form) !== initialSnapshot);
 
 const { confirmDiscard } = useUnsavedChanges(dirty, {
-  message: 'Du hast ungespeicherte Änderungen an diesem Streamer. Möchtest du sie verwerfen?',
+  message: 'Les modifications de ce créateur ne sont pas enregistrées. Veux-tu les abandonner ?',
 });
 
 async function requestClose(): Promise<void> {
@@ -82,20 +82,20 @@ async function requestClose(): Promise<void> {
 
 const isCreate = computed(() => source === null);
 const modalTitle = computed(() =>
-  isCreate.value ? 'Neuer Streamer' : `Streamer bearbeiten · ${source?.name ?? ''}`,
+  isCreate.value ? 'Ajouter un créateur' : `Modifier le créateur · ${source?.name ?? ''}`,
 );
 
 const keySourceLabel = computed(() => {
   if (!source) return 'Optional';
   switch (source.youtube_key_source) {
     case 'global':
-      return 'Globaler Key aktiv';
+      return 'Clé globale active';
     case 'streamer':
-      return 'Im Streamer gesetzt';
+      return 'Clé du créateur définie';
     case 'env':
-      return 'Aus Umgebung';
+      return 'Clé issue de la configuration';
     default:
-      return 'Nicht gesetzt';
+      return 'Aucune clé définie';
   }
 });
 
@@ -142,22 +142,22 @@ function buildBody(): StreamerInput {
 function submit(): void {
   validationError.value = '';
   if (!form.name.trim()) {
-    validationError.value = 'Bitte einen Namen für den Streamer angeben.';
+    validationError.value = 'Indique un nom pour le créateur.';
     return;
   }
   if (!form.tiktok.trim()) {
-    validationError.value = 'Bitte ein TikTok-Handle oder eine URL angeben.';
+    validationError.value = 'Indique un identifiant TikTok ou une URL.';
     return;
   }
   if (isCreate.value) {
     const id = form.id.trim();
     if (!id) {
-      validationError.value = 'Bitte eine Streamer-ID (Slug) angeben.';
+      validationError.value = 'Indique un identifiant pour le créateur.';
       return;
     }
     if (!/^[a-z0-9][a-z0-9_-]*$/.test(id)) {
       validationError.value =
-        'Die Streamer-ID darf nur Kleinbuchstaben, Zahlen, Bindestriche und Unterstriche enthalten.';
+        'L’identifiant doit contenir uniquement des lettres minuscules, chiffres, tirets ou traits de soulignement.';
       return;
     }
   }
@@ -174,64 +174,63 @@ function submit(): void {
 
       <div class="form-grid">
         <div class="field">
-          <label for="streamer-id">ID / Slug <span v-if="isCreate" class="req">*</span></label>
+          <label for="streamer-id">Identifiant <span v-if="isCreate" class="req">*</span></label>
           <input
             id="streamer-id"
             v-model="form.id"
             type="text"
             :readonly="!isCreate"
             :disabled="!isCreate"
-            placeholder="z. B. main-channel"
+            placeholder="Par exemple : chaine-principale"
             spellcheck="false"
             autocomplete="off"
             @input="markIdTouched"
           />
           <p class="field-hint">
-            {{ isCreate ? 'Kleinbuchstaben, Zahlen, - und _.' : 'Nach dem Anlegen nicht änderbar.' }}
+            {{ isCreate ? 'Lettres minuscules, chiffres, - et _.' : 'Non modifiable après création.' }}
           </p>
         </div>
 
         <div class="field">
-          <label for="streamer-name">Name <span class="req">*</span></label>
+          <label for="streamer-name">Nom <span class="req">*</span></label>
           <input
             id="streamer-name"
             v-model="form.name"
             type="text"
-            placeholder="Anzeigename"
+            placeholder="Nom affiché"
             autocomplete="off"
             @input="onNameInput"
           />
         </div>
 
         <div class="field">
-          <label for="streamer-tiktok">TikTok-Handle oder URL <span class="req">*</span></label>
+          <label for="streamer-tiktok">Identifiant TikTok ou URL <span class="req">*</span></label>
           <input
             id="streamer-tiktok"
             v-model="form.tiktok"
             type="text"
-            placeholder="@username oder https://tiktok.com/@username/live"
+            placeholder="@identifiant ou https://tiktok.com/@identifiant/live"
             spellcheck="false"
             autocomplete="off"
           />
         </div>
 
         <div class="field">
-          <label for="streamer-account">TikTok-Konto</label>
+          <label for="streamer-account">Compte TikTok</label>
           <select id="streamer-account" v-model="form.tiktok_account">
-            <option value="">Standard (aktives Konto)</option>
+            <option value="">Par défaut (compte actif)</option>
             <option
               v-if="form.tiktok_account && !(accounts ?? []).some((acc) => acc.id === form.tiktok_account)"
               :value="form.tiktok_account"
             >
-              Unbekanntes Konto ({{ form.tiktok_account }})
+              Compte inconnu ({{ form.tiktok_account }})
             </option>
             <option v-for="acc in accounts ?? []" :key="acc.id" :value="acc.id" data-no-i18n>
-              {{ acc.label }}{{ acc.active ? ' · aktiv' : '' }}
+              {{ acc.label }}{{ acc.active ? ' · actif' : '' }}
             </option>
           </select>
           <p class="field-hint">
-            Session für Auflösung, Chat und Live-Checks dieses Streamers. „Standard“ nutzt das
-            aktive Konto.
+            Session utilisée pour la résolution, le chat et les vérifications du créateur. Par défaut, le compte actif est utilisé.
           </p>
           <p v-if="streamer?.tiktok_account_missing" class="field-hint tone-danger">
             Das zugeordnete Konto existiert nicht mehr; es wird das aktive Konto verwendet.
@@ -239,27 +238,27 @@ function submit(): void {
         </div>
 
         <div class="field">
-          <label for="streamer-key">YouTube-Stream-Key</label>
+          <label for="streamer-key">Clé de diffusion YouTube</label>
           <div class="input-badge-row">
             <input
               id="streamer-key"
               v-model="form.youtube_key"
               type="password"
-              placeholder="Leer lassen = bestehenden Key behalten"
+              placeholder="Laisser vide pour conserver la clé actuelle"
               autocomplete="new-password"
             />
-            <span v-if="streamer?.youtube_key_set" class="badge tone-success">Key gesetzt</span>
+            <span v-if="streamer?.youtube_key_set" class="badge tone-success">Clé enregistrée</span>
           </div>
           <p class="field-hint">
             {{ keySourceLabel }}
             <template v-if="!isCreate && streamer?.youtube_key_set">
-              · Leer lassen, um den bestehenden Key zu behalten.
+              · Laisser vide pour conserver la clé actuelle.
             </template>
           </p>
         </div>
 
         <div class="field">
-          <label for="streamer-quality">Qualität</label>
+          <label for="streamer-quality">Qualité</label>
           <select id="streamer-quality" v-model="form.quality">
             <option v-for="option in QUALITY_OPTIONS" :key="option.value" :value="option.value">
               {{ option.label }}
@@ -268,13 +267,13 @@ function submit(): void {
         </div>
 
         <div class="field">
-          <label for="streamer-group">Gruppe</label>
+          <label for="streamer-group">Groupe</label>
           <input
             id="streamer-group"
             v-model="form.group"
             type="text"
             list="streamer-group-suggestions"
-            placeholder="z. B. Gaming, Talk, Musik, Discovery…"
+            placeholder="Par exemple : Groupe principal"
             autocomplete="off"
           />
           <datalist id="streamer-group-suggestions">
@@ -286,7 +285,7 @@ function submit(): void {
         </div>
 
         <div class="field">
-          <label for="streamer-priority">Priorität</label>
+          <label for="streamer-priority">Priorité</label>
           <input
             id="streamer-priority"
             v-model.number="form.priority"
@@ -302,7 +301,7 @@ function submit(): void {
         </div>
 
         <div class="field field-span-2">
-          <span class="field-label">Optionen</span>
+          <span class="field-label">Options</span>
           <div class="checkbox-grid">
             <label class="checkbox">
               <input v-model="form.enabled" type="checkbox" />
@@ -310,15 +309,15 @@ function submit(): void {
             </label>
             <label class="checkbox">
               <input v-model="form.auto_start" type="checkbox" />
-              <span>Automatisch starten</span>
+              <span>Démarrer automatiquement</span>
             </label>
             <label class="checkbox">
               <input v-model="form.preferred" type="checkbox" />
-              <span>Bevorzugt</span>
+              <span>Prioritaire</span>
             </label>
             <label class="checkbox">
               <input v-model="form.own_stream" type="checkbox" />
-              <span>Eigener Stream</span>
+              <span>Mon propre direct</span>
             </label>
           </div>
         </div>
@@ -332,7 +331,7 @@ function submit(): void {
       </button>
       <button type="submit" form="streamer-form" class="btn btn-primary" :disabled="saving">
         <span v-if="saving" class="spinner" aria-hidden="true"></span>
-        {{ saving ? 'Speichern…' : isCreate ? 'Streamer anlegen' : 'Änderungen speichern' }}
+        {{ saving ? 'Enregistrement…' : isCreate ? 'Ajouter le créateur' : 'Enregistrer les modifications' }}
       </button>
     </template>
   </ModalDialog>

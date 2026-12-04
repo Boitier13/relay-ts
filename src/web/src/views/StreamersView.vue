@@ -199,7 +199,7 @@ onMounted(() => {
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
             <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
           </svg>
-          Neuer Streamer
+          Ajouter un créateur
         </button>
       </div>
     </div>
@@ -220,17 +220,17 @@ onMounted(() => {
             v-model="bulkInput"
             rows="2"
             spellcheck="false"
-            placeholder="handle1, handle2&#10;https://www.tiktok.com/@handle3"
+            placeholder="identifiant1, identifiant2&#10;https://www.tiktok.com/@identifiant3"
             @keydown.ctrl.enter.prevent="submitBulk"
             @keydown.meta.enter.prevent="submitBulk"
           ></textarea>
         </div>
         <div class="field">
-          <label for="bulk-account">TikTok-Konto</label>
+          <label for="bulk-account">Compte TikTok</label>
           <select id="bulk-account" v-model="bulkAccount">
-            <option value="">Standard (aktives Konto)</option>
+            <option value="">Par défaut (compte actif)</option>
             <option v-for="acc in accounts" :key="acc.id" :value="acc.id" data-no-i18n>
-              {{ acc.label }}{{ acc.active ? ' · aktiv' : '' }}
+              {{ acc.label }}{{ acc.active ? ' · actif' : '' }}
             </option>
           </select>
         </div>
@@ -241,7 +241,7 @@ onMounted(() => {
             v-model="bulkGroup"
             type="text"
             list="bulk-group-suggestions"
-            placeholder="z. B. Standard, Gaming…"
+            placeholder="Par exemple : Groupe principal"
             autocomplete="off"
           />
           <datalist id="bulk-group-suggestions">
@@ -314,7 +314,7 @@ onMounted(() => {
           />
         </div>
         <span class="muted small">
-          {{ filtered.length }} von {{ store.streamers.length }} Streamern
+          {{ filtered.length }} sur {{ store.streamers.length }} créateur(s)
         </span>
       </div>
 
@@ -330,7 +330,7 @@ onMounted(() => {
         </svg>
         <p>Noch keine Streamer angelegt.</p>
         <button type="button" class="btn btn-primary btn-sm" @click="openCreate">
-          Ersten Streamer anlegen
+          Ajouter le premier créateur
         </button>
       </div>
 

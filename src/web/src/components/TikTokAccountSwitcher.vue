@@ -14,7 +14,7 @@ const activeLabel = computed(() => {
   if (activeAccount.value) {
     return activeAccount.value.label;
   }
-  return 'TikTok-Konto';
+  return 'Compte TikTok';
 });
 
 async function handleSave(): Promise<void> {
@@ -44,7 +44,7 @@ defineExpose({
     <button
       type="button"
       class="btn btn-ghost btn-sm account-btn"
-      :title="`Aktiver TikTok-Account: ${activeLabel} (Klicken zum Wechseln)`"
+      :title="`Compte TikTok actif : ${activeLabel} (cliquer pour changer)`"
       @click="modalOpen = true"
     >
       <span class="account-icon" aria-hidden="true">👤</span>
@@ -54,13 +54,13 @@ defineExpose({
 
     <ModalDialog
       :open="modalOpen"
-      title="TikTok Accounts verwalten"
+      title="Gérer les comptes TikTok"
       size="md"
       @close="modalOpen = false"
     >
       <div class="account-dialog-body">
         <p class="small muted">
-          Der hier gewählte TikTok-Account wird global für alle Discovery-Suchen, den Following-Feed und Quell-Checks verwendet.
+          Le compte sélectionné est utilisé pour vérifier les sources TikTok, sauf si un créateur possède son propre compte.
         </p>
 
         <div v-if="accounts.length > 0" class="accounts-list">
@@ -112,24 +112,24 @@ defineExpose({
             :class="showAddForm ? 'btn-ghost' : 'btn-outline'"
             @click="showAddForm = !showAddForm"
           >
-            {{ showAddForm ? 'Abbrechen' : '+ Weiteren Account hinzufügen' }}
+            {{ showAddForm ? 'Abbrechen' : '+ Ajouter un compte' }}
           </button>
         </div>
 
         <form v-if="showAddForm" class="add-account-form card" @submit.prevent="handleSave">
-          <h4 class="form-heading">Neues TikTok-Konto</h4>
+          <h4 class="form-heading">Nouveau compte TikTok</h4>
           <div class="field">
-            <label for="acc-global-label">Bezeichnung / Label *</label>
+            <label for="acc-global-label">Nom du compte *</label>
             <input
               id="acc-global-label"
               v-model="form.label"
               type="text"
-              placeholder="z. B. Hauptaccount, Streaming-Profil…"
+              placeholder="Par exemple : compte principal"
               required
             />
           </div>
           <div class="field">
-            <label for="acc-global-sessionid">TikTok sessionid Cookie *</label>
+            <label for="acc-global-sessionid">Cookie sessionid TikTok *</label>
             <input
               id="acc-global-sessionid"
               v-model="form.sessionId"
@@ -139,18 +139,18 @@ defineExpose({
             />
           </div>
           <div class="field">
-            <label for="acc-global-targetidc">Target IDC (optional)</label>
+            <label for="acc-global-targetidc">Target IDC (facultatif)</label>
             <input
               id="acc-global-targetidc"
               v-model="form.targetIdc"
               type="text"
-              placeholder="z. B. useast2a"
+              placeholder="Par exemple : useast2a"
             />
           </div>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary btn-sm" :disabled="saving">
               <span v-if="saving" class="spinner" aria-hidden="true"></span>
-              Speichern & Aktivieren
+              Enregistrer et activer
             </button>
           </div>
         </form>
