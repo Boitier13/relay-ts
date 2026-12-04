@@ -1,4 +1,5 @@
 ﻿# Temporary Windows test UI. This is not the final recorder application.
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -128,5 +129,14 @@ $form.Add_FormClosing({ param($sender, $eventArgs)
     RequestStop
   }
 })
+# CI smoke test only: create the window and close it, without starting a capture.
+$guiTestTimer = $null
+if ($env:ESSAI_ENREGISTREUR_GUI_SMOKE -eq '1') {
+  $guiTestTimer = New-Object System.Windows.Forms.Timer
+  $guiTestTimer.Interval = 1000
+  $guiTestTimer.Add_Tick({ $guiTestTimer.Stop(); $form.Close() })
+  $form.Add_Shown({ $guiTestTimer.Start() })
+}
 [void]$form.ShowDialog()
+if ($null -ne $guiTestTimer) { $guiTestTimer.Dispose() }
 $timer.Dispose(); $form.Dispose()

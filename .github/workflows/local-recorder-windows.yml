@@ -53,6 +53,10 @@ jobs:
           $errorsFound = $null; $tokens = $null
           [System.Management.Automation.Language.Parser]::ParseFile("$bundle/essai-live.ps1", [ref]$tokens, [ref]$errorsFound) | Out-Null
           if ($errorsFound.Count -gt 0) { $errorsFound | ForEach-Object { Write-Output ('::error::PowerShell : ' + $_.Message + ' line ' + $_.Extent.StartLineNumber) }; exit 1 }
+          $env:ESSAI_ENREGISTREUR_GUI_SMOKE = '1'
+          $guiResult = & powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File "$bundle/essai-live.ps1" 2>&1
+          if ($LASTEXITCODE -ne 0) { Write-Output ("::error::Interface : " + (($guiResult | Out-String) -replace "[\r\n]+", " ")); exit 1 }
+          Remove-Item Env:ESSAI_ENREGISTREUR_GUI_SMOKE
           $env:FFMPEG_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe"
           $env:FFPROBE_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffprobe-installer/win32-x64/ffprobe.exe"
           $packageResult = & node tests/fixtures/local-recorder-package-smoke.mjs "$bundle" "$env:FFMPEG_TEST_BIN" "$env:FFPROBE_TEST_BIN" 2>&1
