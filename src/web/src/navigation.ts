@@ -115,6 +115,7 @@ export const SECTIONS: NavSection[] = [
       { label: 'Réglages', to: '/settings' },
       { label: 'Journaux', to: '/logs' },
       { label: 'Diagnostic', to: '/diagnostics' },
+      { label: 'Mise à jour', to: '/updates' },
     ],
   },
 ];

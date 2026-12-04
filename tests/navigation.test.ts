@@ -37,7 +37,7 @@ describe('navigation helper', () => {
 
   it('keeps YouTube, output and troubleshooting without the removed menus', () => {
     const routes = SECTIONS.flatMap((section) => [section.to, ...section.tabs.map((tab) => tab.to)]);
-    for (const route of ['/', '/streamers', '/youtube', '/output', '/settings', '/logs', '/diagnostics']) {
+    for (const route of ['/', '/streamers', '/youtube', '/output', '/settings', '/logs', '/diagnostics', '/updates']) {
       expect(routes).toContain(route);
     }
     for (const route of ['/discovery', '/playlists', '/media', '/soundboard', '/schedules', '/automations', '/overlays']) {

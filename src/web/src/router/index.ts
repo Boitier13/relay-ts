@@ -58,6 +58,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Diagnostic', section: 'system' },
   },
   {
+    path: '/updates',
+    name: 'updates',
+    component: () => import('@/src/views/UpdatesView.vue'),
+    meta: { title: 'Mise à jour', section: 'system' },
+  },
+  {
     path: '/deck',
     name: 'deck',
     component: () => import('@/src/views/StreamDeckView.vue'),
