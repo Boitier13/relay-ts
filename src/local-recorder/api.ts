@@ -1,4 +1,4 @@
-/** Separate, experimental API; no BLR server, TikTok resolver, or UI is installed. */
+/** Separate, experimental API; not part of the BLR server and no UI. */
 import Fastify, { type FastifyInstance } from 'fastify';
 import { timingSafeEqual } from 'node:crypto';
 import { LocalRecorder, type LocalSnapshot, type Quality } from './experimental.js';
@@ -21,7 +21,7 @@ const publicMessages = new Set([
 function publicSession(session: LocalSnapshot) {
   return {
     id: session.id, handle: session.handle, requestedQuality: session.quality,
-    actualQuality: null, // Never imply that the resolver delivered the requested resolution.
+    actualQuality: session.actualQuality, audioSampleVerified: session.audioSampleVerified,
     state: session.state, parts: session.parts, output: session.output,
     error: session.error === null ? null : publicMessages.has(session.error) ? session.error : 'Erreur de la session : fichiers conservés.',
   };

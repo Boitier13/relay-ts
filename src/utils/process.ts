@@ -186,6 +186,8 @@ export interface RunCommandOptions {
   redact?: (text: string) => string;
   env?: NodeJS.ProcessEnv;
   maxOutputBytes?: number;
+  /** Hide a child console window on Windows when running without a terminal. */
+  windowsHide?: boolean;
 }
 
 export async function runCommand(
@@ -198,6 +200,7 @@ export async function runCommand(
   return new Promise<CommandResult>((resolve, reject) => {
     const child = spawn(command, args, {
       env: options.env ?? process.env,
+      windowsHide: options.windowsHide,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';

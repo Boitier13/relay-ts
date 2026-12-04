@@ -1,5 +1,5 @@
 /**
- * Experimental, isolated local recording core. Not wired to BLR or TikTok.
+ * Experimental, isolated local recording core. Not wired to BLR.
  * The caller is responsible for resolving an explicitly authorised media source.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
@@ -18,6 +18,10 @@ export interface LocalSnapshot {
   parts: number;
   output: string | null;
   error: string | null;
+  /** Measured from the last successfully verified closed segment or final file. */
+  actualQuality: { width: number; height: number } | null;
+  /** Smoke check only: audio packets were observed near the beginning. */
+  audioSampleVerified: boolean | null;
 }
 export interface MediaSource {
   /** A trusted resolver supplies this internally; never expose it in status or logs. */
@@ -47,7 +51,7 @@ async function inspect(ffprobe: string, path: string): Promise<{ streams: MediaS
     '-v', 'error', '-show_data_hash', 'sha256', '-show_entries',
     'stream=codec_type,codec_name,profile,width,height,pix_fmt,sample_rate,channels,channel_layout,extradata_hash,time_base:format=duration',
     '-of', 'json', path,
-  ], { timeoutMs: 30_000 });
+  ], { timeoutMs: 30_000, windowsHide: true });
   if (result.code !== 0) throw new Error('Impossible de vérifier la partie MKV.');
   let media: MediaDescription;
   try { media = JSON.parse(result.stdout) as MediaDescription; } catch { throw new Error('Vérification de la partie MKV impossible.'); }
@@ -58,7 +62,7 @@ async function inspect(ffprobe: string, path: string): Promise<{ streams: MediaS
   // A declared audio/video track is not enough: sample packets near the start.
   // This is a smoke check, not a guarantee that the entire recording is audible.
   const packetResult = await runCommand(ffprobe, ['-v', 'error', '-read_intervals', '%+5', '-count_packets',
-    '-show_entries', 'stream=codec_type,nb_read_packets', '-of', 'json', path], { timeoutMs: 30_000 });
+    '-show_entries', 'stream=codec_type,nb_read_packets', '-of', 'json', path], { timeoutMs: 30_000, windowsHide: true });
   if (packetResult.code !== 0) throw new Error('Impossible de vérifier les données audio et vidéo.');
   let packets: { streams?: { codec_type?: string; nb_read_packets?: string }[] };
   try { packets = JSON.parse(packetResult.stdout) as typeof packets; }
@@ -94,7 +98,7 @@ async function discoverParts(folder: string): Promise<string[]> {
   return parts.sort();
 }
 
-async function assembleParts(options: RecorderOptions, folder: string, parts: string[], finalPath: string): Promise<void> {
+async function assembleParts(options: RecorderOptions, folder: string, parts: string[], finalPath: string): Promise<{ width: number; height: number } | null> {
   if (parts.length === 0) throw new Error('Aucune partie à finaliser.');
   const checked: Awaited<ReturnType<typeof inspect>>[] = [];
   for (const name of parts) checked.push(await inspect(options.ffprobe, join(folder, name)));
@@ -106,7 +110,7 @@ async function assembleParts(options: RecorderOptions, folder: string, parts: st
   const merged = join(folder, `merge-${randomUUID()}.mkv`);
   // FFmpeg's concat demuxer resolves relative names against forward-slash paths on Windows.
   const concatInput = process.platform === 'win32' ? list.replace(/\\/g, '/') : list;
-  const result = await runCommand(options.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-n', '-f', 'concat', '-safe', '1', '-i', concatInput, '-map', '0:v:0', '-map', '0:a:0', '-c', 'copy', '-f', 'matroska', merged], { timeoutMs: 300_000 });
+  const result = await runCommand(options.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-n', '-f', 'concat', '-safe', '1', '-i', concatInput, '-map', '0:v:0', '-map', '0:a:0', '-c', 'copy', '-f', 'matroska', merged], { timeoutMs: 300_000, windowsHide: true });
   if (result.code !== 0) throw new Error('Assemblage impossible : fichiers temporaires conservés.');
   const final = await inspect(options.ffprobe, merged);
   const total = checked.reduce((sum, item) => sum + item.duration, 0);
@@ -114,6 +118,14 @@ async function assembleParts(options: RecorderOptions, folder: string, parts: st
   await mkdir(dirname(finalPath), { recursive: true });
   // Same output filesystem: link is atomic and refuses to overwrite an existing file.
   await link(merged, finalPath);
+  return measuredSize(final.streams);
+}
+
+function measuredSize(streams: MediaStream[]): { width: number; height: number } | null {
+  const video = streams.find((item) => item.codec_type === 'video');
+  const { width, height } = video ?? {};
+  if (typeof width !== 'number' || typeof height !== 'number' || !Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) return null;
+  return { width, height };
 }
 
 export class LocalSession {
@@ -130,6 +142,8 @@ export class LocalSession {
   private parts: string[] = [];
   private output: string | null = null;
   private error: string | null = null;
+  private actualQuality: { width: number; height: number } | null = null;
+  private audioSampleVerified: boolean | null = null;
   private readonly createdAt = new Date().toISOString();
 
   constructor(private readonly options: RecorderOptions, private readonly handle: string, private readonly quality: Quality) {
@@ -141,7 +155,7 @@ export class LocalSession {
   }
 
   snapshot(): LocalSnapshot {
-    return { id: this.id, handle: this.handle, quality: this.quality, state: this.state, parts: this.parts.length, output: this.output, error: this.error };
+    return { id: this.id, handle: this.handle, quality: this.quality, state: this.state, parts: this.parts.length, output: this.output, error: this.error, actualQuality: this.actualQuality, audioSampleVerified: this.audioSampleVerified };
   }
 
   private persist(): Promise<void> {
@@ -174,6 +188,9 @@ export class LocalSession {
   private async openPart(): Promise<void> {
     this.state = 'starting';
     this.error = null;
+    // A resumed source may have changed: do not present the previous size as current.
+    this.actualQuality = null;
+    this.audioSampleVerified = null;
     await this.persist();
     let source: MediaSource;
     try { source = await this.options.resolve(this.handle, this.quality); }
@@ -253,7 +270,18 @@ export class LocalSession {
     return this.lock.run(async () => {
       if (this.state !== 'recording' && this.state !== 'starting') throw new Error('Cette session ne peut pas être mise en pause.');
       this.state = 'pausing'; await this.persist();
-      try { await this.closePart(); this.state = 'paused'; }
+      try {
+        await this.closePart();
+        const last = this.parts[this.parts.length - 1];
+        if (last) {
+          try {
+            const checked = await inspect(this.options.ffprobe, join(this.folder, last));
+            this.actualQuality = measuredSize(checked.streams);
+            this.audioSampleVerified = true;
+          } catch { this.error = 'Vérification de la partie MKV impossible.'; }
+        }
+        this.state = 'paused';
+      }
       catch (error) { this.state = 'interrupted'; this.error = error instanceof Error ? error.message : 'Interruption.'; await this.persist(); throw error; }
       await this.persist(); return this.snapshot();
     });
@@ -276,7 +304,8 @@ export class LocalSession {
         this.parts = await discoverParts(this.folder);
         const destination = join(this.options.root, 'videos', `createur-${this.handle}-videos`);
         const finalPath = join(destination, `${this.createdAt.replace(/[:.]/g, '-')}-${this.id}.mkv`);
-        await assembleParts(this.options, this.folder, this.parts, finalPath);
+        this.actualQuality = await assembleParts(this.options, this.folder, this.parts, finalPath);
+        this.audioSampleVerified = true;
         this.output = finalPath; this.state = 'finished'; this.error = null;
         await this.persist();
         return this.snapshot();

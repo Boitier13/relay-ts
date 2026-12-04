@@ -10,9 +10,10 @@ expérimentale et peut échouer ou perdre une partie du live.
 ## Première étape : laboratoire local
 
 `src/local-recorder/experimental.ts` constitue un début de moteur, utilisé
-par les tests et par le service de laboratoire. L'entrée est fournie par un résolveur injectable ;
-il n'existe à ce stade **aucun résolveur TikTok branché**. Les essais utilisent
-uniquement des fichiers synthétiques créés localement, pas de live ni de réseau.
+par les tests et les services expérimentaux. Un adaptateur TikTok public est
+branché à un service distinct activé explicitement. Il est **non validé sur
+un vrai live** : les essais utilisent uniquement des réponses simulées et
+des fichiers synthétiques, pas de live ni de réseau.
 Les éventuels futurs accès TikTok restent soumis aux autorisations du créateur
 et aux conditions applicables de la plateforme. Ne pas contourner les
 restrictions d'accès ; le fait que BLR ait techniquement fonctionné ne prouve
@@ -53,7 +54,9 @@ l'état de la session.
   Un verrou de récupération laissé après plantage exige une inspection
   manuelle ; ne pas le supprimer si une opération peut être en cours.
 - Pas de reconnexion automatique, surveillance d'espace libre, notification,
-  sélection réelle de qualité, bibliothèque utilisateur ou interface.
+  bibliothèque utilisateur ni interface. Le choix de qualité dépend des
+  métadonnées du résolveur ; la résolution mesurée n'est connue qu'après la
+  vérification d'une partie fermée ou du fichier final.
 - Le fonctionnement sur un live TikTok, la performance sur l'OptiPlex,
   une panne réelle du PC et les changements de codecs restent à tester.
 - L'assemblage ne réencode pas. Des parties incompatibles ou invérifiables
@@ -81,5 +84,6 @@ une machine temporaire. Ces essais ne sont pas une validation d'un live réel.
 
 Le contrat est décrit dans [`LOCAL-RECORDER-API-FR.md`](LOCAL-RECORDER-API-FR.md).
 Le service de laboratoire ne lit qu'un fichier de test local explicitement
-configuré par le développeur : il ne peut pas enregistrer TikTok. Il ne doit
-pas être exposé sur le réseau ni utilisé pour une capture importante.
+configuré par le développeur. Un service distinct pour les lives publics est
+expérimental et désactivé par défaut ; aucun ne doit être exposé sur le réseau
+ni utilisé pour une capture importante.

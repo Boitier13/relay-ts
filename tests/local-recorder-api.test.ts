@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { createLocalRecorderApi, listenLocalRecorder } from '../src/local-recorder/api.js';
 import { LocalRecorder } from '../src/local-recorder/experimental.js';
+import { createPublicTikTokResolver } from '../src/local-recorder/tiktok-resolver.js';
 import { runCommand } from '../src/utils/process.js';
 
 const roots: string[] = [];
@@ -92,8 +93,17 @@ describe.skipIf(!ffmpeg || !ffprobe)('API avec FFmpeg réel et source synthétiq
       '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100', '-t', '12', '-c:v', 'libx264', '-g', '10', '-preset', 'ultrafast',
       '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-y', fixture], { timeoutMs: 30000 });
     expect(made.code).toBe(0);
-    const recorder = new LocalRecorder({ root: join(dir, 'data'), ffmpeg, ffprobe, resolve: async (handle) => {
-      if (handle === 'error') throw new Error('URL-SECRETE');
+    const sourceResolver = createPublicTikTokResolver({ ytdlp: 'yt-dlp', runner: async (_command, args) => {
+      if (args.at(-1)?.includes('@error/')) return { code: 1, stdout: '', stderr: 'URL-SECRETE' };
+      return { code: 0, stderr: '', stdout: JSON.stringify({ is_live: true, formats: [
+        { url: 'https://cdn.example/360?secret=URL-SECRETE', width: 360, height: 640, vcodec: 'h264', acodec: 'aac' },
+        { url: 'https://cdn.example/480?secret=URL-SECRETE', width: 480, height: 854, vcodec: 'h264', acodec: 'aac' },
+      ] }) };
+    } });
+    const recorder = new LocalRecorder({ root: join(dir, 'data'), ffmpeg, ffprobe, resolve: async (handle, quality) => {
+      const selected = await sourceResolver(handle, quality);
+      expect(selected.input).toContain('/360?');
+      // Substitute local media ONLY in the test: no TikTok or CDN request occurs.
       return { input: fixture, realTime: true };
     } });
     const app = createLocalRecorderApi(recorder, token);
@@ -101,21 +111,25 @@ describe.skipIf(!ffmpeg || !ffprobe)('API avec FFmpeg réel et source synthétiq
     try {
       const [one, two] = await Promise.all(['one', 'two'].map((handle) => post('/api/v1/sessions', { handle, quality: '360p' })));
       expect(one!.statusCode).toBe(201); expect(two!.statusCode).toBe(201);
+      expect(one!.body).not.toContain('URL-SECRETE');
       const a = one!.json().session.id as string; const b = two!.json().session.id as string;
       expect(one!.json().session).toMatchObject({ requestedQuality: '360p', actualQuality: null });
       await new Promise((resolve) => setTimeout(resolve, 1600));
       expect((await post(`/api/v1/sessions/${a}/pause`, { input: 'https://secret' })).statusCode).toBe(400);
-      expect((await post(`/api/v1/sessions/${a}/pause`)).json().session.state).toBe('paused');
+      const paused = await post(`/api/v1/sessions/${a}/pause`);
+      expect(paused.json().session).toMatchObject({ state: 'paused', actualQuality: { width: 160, height: 120 }, audioSampleVerified: true });
       await new Promise((resolve) => setTimeout(resolve, 2100));
       expect((await post(`/api/v1/sessions/${a}/pause`)).statusCode).toBe(409);
       const fail = await post('/api/v1/sessions', { handle: 'error', quality: '480p' });
       expect(fail.statusCode).toBe(503); expect(fail.body).not.toContain('URL-SECRETE');
       expect((await app.inject({ method: 'GET', url: `/api/v1/sessions/${b}`, headers })).json().session.state).toBe('recording');
-      expect((await post(`/api/v1/sessions/${a}/resume`)).statusCode).toBe(200);
+      const resumed = await post(`/api/v1/sessions/${a}/resume`);
+      expect(resumed.statusCode).toBe(200);
+      expect(resumed.json().session).toMatchObject({ actualQuality: null, audioSampleVerified: null });
       await new Promise((resolve) => setTimeout(resolve, 1600));
       const stopped = await post(`/api/v1/sessions/${a}/stop`);
       expect(stopped.statusCode).toBe(200);
-      expect(stopped.json().session).toMatchObject({ state: 'finished', parts: 2 });
+      expect(stopped.json().session).toMatchObject({ state: 'finished', parts: 2, actualQuality: { width: 160, height: 120 }, audioSampleVerified: true });
       expect(stopped.json().session.output).toMatch(/\.mkv$/);
       const probe = await runCommand(ffprobe, ['-v', 'error', '-show_entries', 'stream=codec_type:format=duration', '-of', 'json', stopped.json().session.output]);
       const media = JSON.parse(probe.stdout) as { streams: { codec_type: string }[]; format: { duration: string } };

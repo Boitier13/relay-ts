@@ -2,7 +2,7 @@
 import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { LocalRecorder } from './experimental.js';
-import { createLocalRecorderApi, listenLocalRecorder } from './api.js';
+import { startStandalone } from './standalone.js';
 
 const root = process.env.LOCAL_RECORDER_ROOT;
 const fixture = process.env.LOCAL_RECORDER_FIXTURE;
@@ -15,20 +15,4 @@ const recorder = new LocalRecorder({
   root: resolve(root), ffmpeg: process.env.FFMPEG_BIN ?? 'ffmpeg', ffprobe: process.env.FFPROBE_BIN ?? 'ffprobe',
   resolve: async () => ({ input, realTime: true }),
 });
-const app = createLocalRecorderApi(recorder, token);
-const address = await listenLocalRecorder(app, Number(portText));
-console.log(`API expérimentale (fichier simulé uniquement) : ${address}`);
-let closing = false;
-async function shutdown() {
-  if (closing) return;
-  closing = true;
-  // First drain incoming requests, then independently finalise all live sessions.
-  await app.close();
-  const pending = recorder.list().filter((session) => recorder.get(session.id).occupiesSlot());
-  const results = await Promise.allSettled(pending.map((session) => recorder.get(session.id).stop()));
-  if (results.some((result) => result.status === 'rejected')) {
-    console.error('Au moins une session n’a pas pu être finalisée ; fichiers temporaires conservés.');
-    process.exitCode = 1;
-  }
-}
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void shutdown().catch(() => { process.exitCode = 1; }); });
+await startStandalone(recorder, token, Number(portText), 'fichier simulé uniquement');
