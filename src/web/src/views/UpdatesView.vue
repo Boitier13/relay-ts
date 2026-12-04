@@ -21,20 +21,20 @@ async function copyCommand(): Promise<void> {
 
 <template>
   <div class="page update-page">
-    <div class="page-head"><div><h1>Mise à jour</h1><p class="muted">Mettre à jour RELAY sur Windows sans récupérer une nouvelle archive.</p></div></div>
+    <div class="page-head"><div><h1>Mise à jour</h1><p class="muted">Mettre à jour BLR sur Windows sans récupérer une nouvelle archive.</p></div></div>
     <section class="card update-card">
       <h2>Avant de commencer</h2>
       <p>Cette méthode fonctionne avec la version installée par clonage Git, pas avec une archive ZIP seule. Elle nécessite Git, Node.js et une connexion Internet.</p>
-      <p>Version indiquée par RELAY : <strong>{{ store.status?.version ?? 'indisponible' }}</strong>. Cette page ne vérifie pas automatiquement si une nouvelle version existe.</p>
-      <p><strong>Arrête d’abord le direct et RELAY.</strong> La mise à jour doit être lancée sur ton PC, et non dans cet aperçu en ligne.</p>
+      <p>Version indiquée par BLR : <strong>{{ store.status?.version ?? 'indisponible' }}</strong>. Cette page ne vérifie pas automatiquement si une nouvelle version existe.</p>
+      <p><strong>Arrête d’abord le direct et BLR.</strong> La mise à jour doit être lancée sur ton PC, et non dans cet aperçu en ligne.</p>
     </section>
     <section class="card update-card">
       <h2>Mettre à jour</h2>
       <ol>
-        <li>Arrête le direct, puis ferme la fenêtre de commande qui exécute RELAY.</li>
-        <li>Ouvre le dossier RELAY sur ton PC, puis le dossier <strong>scripts</strong>.</li>
+        <li>Arrête le direct, puis utilise « Arrêter BLR » dans le menu Démarrer. Pour l’ancien lanceur, ferme la fenêtre noire avec Ctrl+C.</li>
+        <li>Dans l’explorateur, saisis <strong>%LOCALAPPDATA%\RELAY\app\scripts</strong> dans la barre d’adresse.</li>
         <li>Double-clique sur <strong>update-windows.cmd</strong> et suis les indications.</li>
-        <li>Quand la mise à jour est terminée, double-clique sur <strong>start-windows.cmd</strong> pour relancer RELAY.</li>
+        <li>Quand la mise à jour est terminée, relance <strong>BLR</strong> depuis le menu Démarrer.</li>
       </ol>
       <p>Le script récupère les changements de la branche prévue et recompile le programme. Il réinstalle les dépendances seulement si nécessaire ; il ne réinstalle pas Node.js, FFmpeg ni yt-dlp.</p>
       <p>Autre méthode : dans l’invite de commandes ouverte à la racine du projet, exécute :</p>

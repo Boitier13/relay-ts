@@ -52,7 +52,7 @@ onMounted(() => { void refresh().catch((error) => pushToast(errorMessage(error),
       <p><strong>{{ state ? states[state] : 'Connexion au serveur…' }}</strong></p>
       <p>Créateur : <strong data-no-i18n>{{ store.status?.active_streamer_name || 'Aucun' }}</strong></p>
       <p>Durée : {{ formatUptime(store.status?.uptime_seconds) }}</p>
-      <p v-if="state === 'reconnecting'">La source est interrompue. RELAY tente de se reconnecter.</p>
+      <p v-if="state === 'reconnecting'">La source est interrompue. BLR tente de se reconnecter.</p>
       <p v-if="state === 'error'">Une erreur est survenue. Consulte les journaux ou le diagnostic.</p>
     </section>
     <section class="card">

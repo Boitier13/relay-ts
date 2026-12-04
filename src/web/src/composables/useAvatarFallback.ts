@@ -6,7 +6,7 @@ const MODE_STORAGE_KEY = 'relay.appearance.avatar_fallback_mode';
 const CUSTOM_URL_STORAGE_KEY = 'relay.appearance.avatar_fallback_url';
 
 export const DEFAULT_AVATAR_SVG_URL = '/avatar-fallback.svg';
-export const RELAY_LOGO_AVATAR_URL = '/logo.svg';
+export const RELAY_LOGO_AVATAR_URL = '/blr-logo.png';
 
 function readMode(): AvatarFallbackMode {
   try {

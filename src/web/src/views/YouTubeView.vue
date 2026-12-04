@@ -532,9 +532,9 @@ onMounted(async () => {
         </div>
         <div class="stack">
           <p class="muted">
-            Pour gérer les directs YouTube depuis RELAY, configure <code>GOOGLE_CLIENT_ID</code>,
+            Pour gérer les directs YouTube depuis BLR, configure <code>GOOGLE_CLIENT_ID</code>,
             <code>GOOGLE_CLIENT_SECRET</code> et <code>GOOGLE_REDIRECT_URI</code> dans <code>.env</code>,
-            puis redémarre RELAY. L’adresse de redirection doit correspondre exactement à celle du client Google.
+            puis redémarre BLR. L’adresse de redirection doit correspondre exactement à celle du client Google.
           </p>
         </div>
       </section>

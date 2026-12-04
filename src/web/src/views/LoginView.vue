@@ -207,7 +207,7 @@ onBeforeUnmount(() => {
       <div class="login-brand">
         <img class="brand-logo" src="/logo.svg" alt="" width="36" height="36" aria-hidden="true" />
         <div>
-          <strong>RELAY</strong>
+          <strong>BLR</strong>
           <span class="login-brand-sub">Restreamer Dashboard</span>
         </div>
       </div>

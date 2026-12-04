@@ -4,7 +4,7 @@ set "APPROOT=%LOCALAPPDATA%\RELAY\app"
 set "BRANCH=arena/ba6dcfb3-relay-ts"
 set "REPO=https://github.com/Boitier13/relay-ts.git"
 set "SERVER_HOST=127.0.0.1"
-title RELAY - Demarrage
+title BLR - Demarrage
 
 echo ========================================
 echo   RELAY - TikTok vers YouTube
@@ -37,17 +37,15 @@ node "scripts\update-windows.mjs"
 if errorlevel 1 goto installerror
 
 :start
-echo.
-echo RELAY demarre. Ouvrez http://127.0.0.1:3000 dans votre navigateur.
-echo Gardez cette fenetre ouverte. Ctrl+C arrete le programme.
-echo.
-node dist\main.js
-set "RESULT=%ERRORLEVEL%"
-echo.
-echo RELAY est arrete.
-pause
-exit /b %RESULT%
+echo Demarrage de BLR en arriere-plan...
+if not exist "scripts\desktop-manager.mjs" goto updaterequired
+node "scripts\desktop-manager.mjs" start
+exit /b %ERRORLEVEL%
 
+:updaterequired
+echo [ERREUR] Cette installation doit etre mise a jour avant de lancer BLR.
+echo Lancez scripts\update-windows.cmd dans le dossier de l'application.
+goto error
 :missingnode
 echo [ERREUR] Node.js 22 ou plus recent est requis et doit etre dans le PATH.
 goto error
@@ -69,5 +67,4 @@ echo [ERREUR] Installation ou compilation impossible. Consultez les messages ci-
 echo Les fichiers existants n'ont pas ete volontairement supprimes.
 :error
 echo.
-pause
 exit /b 1

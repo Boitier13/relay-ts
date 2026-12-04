@@ -22,10 +22,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['logo.svg', 'logo.png', 'logo.webp', 'fonts/*.woff2'],
+      includeAssets: ['blr-logo.png', 'logo.svg', 'logo.png', 'logo.webp', 'fonts/*.woff2'],
       manifest: {
-        name: 'RELAY Cockpit',
-        short_name: 'RELAY',
+        name: 'BLR – BOITIER LIVE REPLAY',
+        short_name: 'BLR',
         description: 'Cockpit de retransmission TikTok vers YouTube',
         lang: 'fr',
         start_url: '/#/',

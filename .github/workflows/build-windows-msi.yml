@@ -27,6 +27,33 @@ jobs:
           New-Item -ItemType Directory -Force -Path installer-output | Out-Null
           & "$env:USERPROFILE\.dotnet\tools\wix.exe" build installer/windows/relay.wxs -arch x64 -o installer-output/RELAY-Windows.msi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test desktop manager on Windows
+        shell: pwsh
+        run: |
+          $fixture = Join-Path $env:RUNNER_TEMP "blr-smoke"
+          New-Item -ItemType Directory -Force "$fixture/scripts", "$fixture/dist" | Out-Null
+          Copy-Item scripts/desktop-manager.mjs "$fixture/scripts/desktop-manager.mjs"
+          @'
+          process.send({type:'ready'});
+          process.on('message', msg => { if (msg === 'blr-shutdown') process.exit(0); });
+          '@ | Set-Content -Encoding ascii "$fixture/dist/main.js"
+          node "$fixture/scripts/desktop-manager.mjs" start
+          if ($LASTEXITCODE -ne 0) { throw "Background start failed" }
+          node "$fixture/scripts/desktop-manager.mjs" start
+          if ($LASTEXITCODE -ne 0) { throw "Second launch failed" }
+          node "$fixture/scripts/desktop-manager.mjs" stop
+          if ($LASTEXITCODE -ne 0) { throw "Background stop failed" }
+      - name: Test MSI install and uninstall
+        shell: pwsh
+        run: |
+          $msi = (Resolve-Path installer-output/RELAY-Windows.msi).Path
+          $log = Join-Path $env:RUNNER_TEMP 'blr-msi-install.log'
+          $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 100; throw "MSI install failed ($($p.ExitCode))" }
+          $menu = Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/BLR'
+          if (!(Test-Path "$menu/BLR.lnk") -or !(Test-Path "$menu/Arreter BLR.lnk")) { throw 'BLR shortcuts are missing' }
+          $p = Start-Process msiexec.exe -ArgumentList "/x", "`"$msi`"", "/qn", "/norestart" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "MSI uninstall failed ($($p.ExitCode))" }
       - uses: actions/upload-artifact@v4
         with:
           name: RELAY-Windows-MSI

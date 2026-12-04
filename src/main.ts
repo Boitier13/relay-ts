@@ -35,6 +35,7 @@ import {
   setAvailableVideoEncoders,
 } from './core/media/encoders.js';
 import { VERSION } from './version.js';
+import { WindowsAlertTracker } from './core/notifications/windows-alerts.js';
 
 async function main(): Promise<void> {
   let config;
@@ -153,6 +154,17 @@ async function main(): Promise<void> {
       streamStopped: (key) => youtubeAuth.onStreamStopped(key),
     },
   });
+  // Only the explicit desktop background launcher receives these fixed events.
+  // A normal server run never spawns Windows notification processes.
+  if (process.platform === 'win32' && process.env.BLR_DESKTOP_MANAGER === '1' && process.send) {
+    const alerts = new WindowsAlertTracker();
+    bus.observe().subscribe((event) => {
+      if (event.type !== 'status') return;
+      for (const alert of alerts.update(event.data)) {
+        if (process.connected) process.send?.({ type: 'alert', alert });
+      }
+    });
+  }
   const scheduler = new StreamScheduler({
     path: join(config.paths.dataDir, 'schedules.json'),
     logger,
@@ -555,6 +567,10 @@ async function main(): Promise<void> {
     }
   };
 
+  process.on('message', (message: unknown) => {
+    if (process.env.BLR_DESKTOP_MANAGER === '1' && message === 'blr-shutdown') void shutdown('desktop');
+  });
+  if (process.env.BLR_DESKTOP_MANAGER === '1' && process.connected) process.send?.({ type: 'ready' });
   process.on('SIGINT', () => void shutdown('SIGINT'));
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
   process.on('unhandledRejection', (error) => {

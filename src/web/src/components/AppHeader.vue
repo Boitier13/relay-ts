@@ -40,7 +40,7 @@ async function handleInstall(): Promise<void> {
     return;
   }
   const installed = await promptInstall();
-  if (installed) pushToast('RELAY wurde installiert.', 'success');
+  if (installed) pushToast('BLR a été installé.', 'success');
 }
 
 async function handleLogout(): Promise<void> {
@@ -113,8 +113,8 @@ onBeforeUnmount(() => {
 <template>
   <header class="app-header">
     <div class="header-brand">
-      <img class="header-logo" src="/logo.svg" alt="" width="24" height="24" aria-hidden="true" />
-      <span class="header-title">RELAY</span>
+      <img class="header-logo" src="/blr-logo.png" alt="" width="24" height="24" aria-hidden="true" />
+      <span class="header-title" title="BOITIER LIVE REPLAY">BLR</span>
       <span class="header-sub">// {{ store.status?.version ?? 'CONSOLE' }}</span>
       <div class="oled-header-tc desktop-only-inline mono" title="Stream-Uptime">
         UP {{ formatUptime(store.status?.uptime_seconds) }}

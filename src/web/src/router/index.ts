@@ -127,7 +127,7 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => {
   const title = typeof to.meta.title === 'string' ? to.meta.title : '';
-  document.title = title ? `${title} · RELAY` : 'RELAY · Tableau de bord';
+  document.title = title ? `${title} · BLR` : 'BLR · Tableau de bord';
 });
 
 export default router;
