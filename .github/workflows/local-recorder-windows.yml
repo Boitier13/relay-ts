@@ -52,11 +52,12 @@ jobs:
           Copy-Item dist/utils/process.js, dist/utils/errors.js "$bundle/dist/utils"
           $errorsFound = $null; $tokens = $null
           [System.Management.Automation.Language.Parser]::ParseFile("$bundle/essai-live.ps1", [ref]$tokens, [ref]$errorsFound) | Out-Null
-          if ($errorsFound.Count -gt 0) { $errorsFound | ForEach-Object { Write-Error $_ }; exit 1 }
+          if ($errorsFound.Count -gt 0) { $errorsFound | ForEach-Object { Write-Output ('::error::PowerShell : ' + $_.Message + ' line ' + $_.Extent.StartLineNumber) }; exit 1 }
           $env:FFMPEG_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe"
           $env:FFPROBE_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffprobe-installer/win32-x64/ffprobe.exe"
-          node tests/fixtures/local-recorder-package-smoke.mjs "$bundle" "$env:FFMPEG_TEST_BIN" "$env:FFPROBE_TEST_BIN"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $packageResult = & node tests/fixtures/local-recorder-package-smoke.mjs "$bundle" "$env:FFMPEG_TEST_BIN" "$env:FFPROBE_TEST_BIN" 2>&1
+          if ($LASTEXITCODE -ne 0) { Write-Output ("::error::Test du paquet : " + (($packageResult | Out-String) -replace "[\r\n]+", " ")); exit 1 }
+          $packageResult | ForEach-Object { Write-Output $_ }
           New-Item -ItemType Directory -Force -Path local-recorder-output | Out-Null
           Compress-Archive -Path "$bundle/*" -DestinationPath 'local-recorder-output/Essai-Enregistreur-Windows.zip'
       - uses: actions/upload-artifact@v4

@@ -24,7 +24,7 @@ function LabelAt($text, $x, $y, $width, $height) {
 }
 $title = LabelAt 'Essai court : un seul live public' 20 16 530 30
 $title.Font = New-Object System.Drawing.Font('Segoe UI', 14, [System.Drawing.FontStyle]::Bold)
-$intro = LabelAt "Prototype : capture d’environ 30 secondes. Le résultat peut échouer ou être incomplet. Aucun envoi vers YouTube." 20 53 535 52
+$intro = LabelAt "Prototype : capture dʼenviron 30 secondes. Le résultat peut échouer ou être incomplet. Aucun envoi vers YouTube." 20 53 535 52
 $handleLabel = LabelAt 'Pseudo TikTok :' 20 116 150 26
 $handle = New-Object System.Windows.Forms.TextBox
 $handle.Location = New-Object System.Drawing.Point(170, 114); $handle.Size = New-Object System.Drawing.Size(210, 27); $handle.MaxLength = 25
@@ -36,11 +36,11 @@ $quality.DropDownStyle = [System.Windows.Forms.ComboBoxStyle]::DropDownList
 [void]$quality.Items.Add('360p'); [void]$quality.Items.Add('480p'); $quality.SelectedIndex = 0
 $form.Controls.Add($quality)
 $consent = New-Object System.Windows.Forms.CheckBox
-$consent.Text = "J’ai l’autorisation du créateur et mon accès respecte les conditions applicables de TikTok."
+$consent.Text = "Jʼai lʼautorisation du créateur et mon accès respecte les conditions applicables de TikTok."
 $consent.Location = New-Object System.Drawing.Point(20, 195); $consent.Size = New-Object System.Drawing.Size(540, 50)
 $form.Controls.Add($consent)
 $start = New-Object System.Windows.Forms.Button
-$start.Text = 'Démarrer l’essai'; $start.Location = New-Object System.Drawing.Point(20, 253); $start.Size = New-Object System.Drawing.Size(155, 36)
+$start.Text = 'Démarrer lʼessai'; $start.Location = New-Object System.Drawing.Point(20, 253); $start.Size = New-Object System.Drawing.Size(155, 36)
 $form.Controls.Add($start)
 $stop = New-Object System.Windows.Forms.Button
 $stop.Text = 'Arrêter'; $stop.Location = New-Object System.Drawing.Point(190, 253); $stop.Size = New-Object System.Drawing.Size(100, 36); $stop.Enabled = $false
@@ -61,7 +61,7 @@ function RequestStop {
       $script:stopRequested = $true
       $status.Text = 'Arrêt demandé. Patientez pendant la finalisation.'
       $stop.Enabled = $false
-    } catch { $status.Text = 'Impossible de demander l’arrêt. Ne fermez pas cette fenêtre.' }
+    } catch { $status.Text = 'Impossible de demander lʼarrêt. Ne fermez pas cette fenêtre.' }
   }
 }
 $timer = New-Object System.Windows.Forms.Timer
@@ -88,7 +88,7 @@ $timer.Add_Tick({
     $timer.Stop(); $stop.Enabled = $false; $start.Enabled = $true; $handle.Enabled = $true; $quality.Enabled = $true; $consent.Enabled = $true
     $openFolder.Enabled = Test-Path -LiteralPath (Join-Path $script:job 'donnees')
     if ($null -eq $state -or $state.state -notin @('termine','incomplet','annule','erreur')) {
-      $status.Text = 'Le programme s’est arrêté sans confirmation. Les fichiers sont conservés ; un verrou peut nécessiter une vérification.'
+      $status.Text = 'Le programme sʼest arrêté sans confirmation. Les fichiers sont conservés ; un verrou peut nécessiter une vérification.'
     }
   }
 })
@@ -98,7 +98,7 @@ $start.Add_Click({
   if ($name -notmatch '^@?[a-zA-Z0-9._]{1,24}$' -or $name -match '^@?\.{1,2}$') {
     [System.Windows.Forms.MessageBox]::Show('Saisissez uniquement le pseudo TikTok, sans lien.', 'Pseudo invalide') | Out-Null; return
   }
-  if (-not $consent.Checked) { [System.Windows.Forms.MessageBox]::Show('La confirmation est nécessaire avant l’essai.', 'Confirmation') | Out-Null; return }
+  if (-not $consent.Checked) { [System.Windows.Forms.MessageBox]::Show('La confirmation est nécessaire avant lʼessai.', 'Confirmation') | Out-Null; return }
   $node = Get-Command node.exe -ErrorAction SilentlyContinue
   if ($null -eq $node -or -not (Test-Path -LiteralPath $worker)) {
     [System.Windows.Forms.MessageBox]::Show('Node.js ou un fichier du programme est introuvable. Vérifiez que le dossier ZIP a été entièrement extrait.', 'Essai impossible') | Out-Null; return
@@ -112,19 +112,19 @@ $start.Add_Click({
     $script:process = Start-Process -FilePath $node.Source -ArgumentList @(('"' + $worker + '"'), '--job', $id) -WindowStyle Hidden -PassThru
     $status.Text = 'Démarrage et vérification des prérequis…'; $start.Enabled = $false; $stop.Enabled = $true; $openFolder.Enabled = $false
     $handle.Enabled = $false; $quality.Enabled = $false; $consent.Enabled = $false; $timer.Start()
-  } catch { $status.Text = 'Impossible de lancer l’essai. Vérifiez les fichiers extraits et les autorisations du dossier.' }
+  } catch { $status.Text = 'Impossible de lancer lʼessai. Vérifiez les fichiers extraits et les autorisations du dossier.' }
 })
 $stop.Add_Click({ RequestStop })
 $openFolder.Add_Click({
   try {
     $folder = if ($script:output -and (Test-Path -LiteralPath $script:output)) { Split-Path -Parent $script:output } else { Join-Path $script:job 'donnees' }
     if (Test-Path -LiteralPath $folder) { Start-Process explorer.exe -ArgumentList ('"' + $folder + '"') }
-  } catch { $status.Text = 'Impossible d’ouvrir le dossier. Les fichiers restent conservés.' }
+  } catch { $status.Text = 'Impossible dʼouvrir le dossier. Les fichiers restent conservés.' }
 })
 $form.Add_FormClosing({ param($sender, $eventArgs)
   if (Running) {
     $eventArgs.Cancel = $true
-    [System.Windows.Forms.MessageBox]::Show('L’essai est en cours. Un arrêt a été demandé : attendez la fin avant de fermer.', 'Arrêt de l’essai') | Out-Null
+    [System.Windows.Forms.MessageBox]::Show('Lʼessai est en cours. Un arrêt a été demandé : attendez la fin avant de fermer.', 'Arrêt de lʼessai') | Out-Null
     RequestStop
   }
 })
