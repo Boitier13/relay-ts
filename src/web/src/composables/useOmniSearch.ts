@@ -4,8 +4,6 @@ import { SETTINGS_SECTIONS } from '@/src/utils/settings-sections';
 import { SECTIONS } from '@/src/navigation';
 import { store } from '@/src/composables/useStore';
 import { buildActions } from '@/src/actions';
-import { useDiscoveryFeed } from '@/src/composables/useDiscoveryFeed';
-import { openDiscoveryPanel } from '@/src/composables/useDiscoveryPanel';
 import { runRegistryAction } from '@/src/composables/useActions';
 
 export type OmniSearchCategory =
@@ -46,7 +44,6 @@ export function toggleOmniSearch(): void {
 
 export function buildOmniSearchIndex(
   streamersList = store.streamers,
-  playlistsList = store.playlists,
 ): OmniSearchItem[] {
   const items: OmniSearchItem[] = [];
 
@@ -95,7 +92,7 @@ export function buildOmniSearchIndex(
     'source.refresh': '↻',
   };
   const actionContext = { status: store.status, streamers: store.streamers };
-  for (const action of buildActions()) {
+  for (const action of buildActions().filter((item) => !item.id.startsWith('queue.') && !item.id.startsWith('discovery.'))) {
     const disabledReason = action.enabled(actionContext)
       ? undefined
       : (action.reason?.(actionContext) ?? 'Gerade nicht verfügbar');
@@ -194,66 +191,6 @@ export function buildOmniSearchIndex(
       });
     }
   }
-
-  // 4. Playlists
-  if (playlistsList && playlistsList.length > 0) {
-    for (const p of playlistsList) {
-      items.push({
-        id: `playlist-${p.id}`,
-        title: `Playlist: ${p.name}`,
-        subtitle: `${p.channels.length} Kanäle/Dateien · ${p.auto_advance ? 'Auto-Advance' : 'Manuell'}`,
-        category: 'playlists',
-        categoryLabel: 'Playlists',
-        keywords: [p.name.toLowerCase(), p.id.toLowerCase(), 'playlist'],
-        icon: '🎬',
-        action: (router) => {
-          void router.push('/playlists');
-        },
-      });
-    }
-  }
-
-  // 5. Scenes & Overlays
-  items.push({
-    id: 'nav-scenes',
-    title: 'Szenen-Verwaltung',
-    subtitle: 'Szenen-Presets für Overlays und Layouts anlegen oder wechseln',
-    category: 'scenes',
-    categoryLabel: 'Szenen',
-    keywords: ['szene', 'szenen', 'preset', 'profil', 'layout', 'overlay'],
-    icon: '🎨',
-    action: (router) => {
-      void router.push('/overlays');
-    },
-  });
-
-  // 6. Direct Studio & Live Actions
-  items.push({
-    id: 'act-discovery-panel',
-    title: 'Discovery öffnen',
-    subtitle: 'Live-Streamer suchen, vorhören und übernehmen (Cockpit-Panel)',
-    category: 'actions',
-    categoryLabel: 'Aktionen',
-    keywords: ['discovery', 'suchen', 'finden', 'tiktok', 'zapper', 'trending'],
-    icon: '🔎',
-    action: () => {
-      void openDiscoveryPanel();
-    },
-  });
-
-  items.push({
-    id: 'act-discovery-zapper',
-    title: 'TikTok Live-Zapper starten',
-    subtitle: 'Discovery-Panel im Zapper-Modus öffnen',
-    category: 'actions',
-    categoryLabel: 'Aktionen',
-    keywords: ['zapper', 'tiktok', 'durchzappen', 'live', 'discovery'],
-    icon: '⚡',
-    action: () => {
-      openDiscoveryPanel();
-      useDiscoveryFeed().openZapperAt();
-    },
-  });
 
   items.push({
     id: 'act-view-logs',

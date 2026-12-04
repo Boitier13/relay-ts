@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import LiveMenu from '@/src/components/LiveMenu.vue';
 import TikTokAccountSwitcher from '@/src/components/TikTokAccountSwitcher.vue';
 import { SECTIONS, sectionEntry, sectionFor } from '@/src/navigation';
 import { prefetchPath } from '@/src/router/prefetch';
 import { openOmniSearch } from '@/src/composables/useOmniSearch';
-import { openDiscoveryPanel } from '@/src/composables/useDiscoveryPanel';
 import { useMediaQuery } from '@/src/composables/useMediaQuery';
 import { useTikTokAccounts } from '@/src/composables/useTikTokAccounts';
 import { logout, useStore } from '@/src/composables/useStore';
@@ -31,11 +29,6 @@ const { activeAccount } = useTikTokAccounts();
 
 const accountSwitcherRef = ref<InstanceType<typeof TikTokAccountSwitcher> | null>(null);
 const mobileMenuOpen = ref(false);
-const discoveryQuery = ref('');
-
-function submitDiscoverySearch(): void {
-  openDiscoveryPanel({ query: discoveryQuery.value });
-}
 
 const mobileMenuPanel = ref<HTMLElement | null>(null);
 const mobileMenuTrigger = ref<HTMLButtonElement | null>(null);
@@ -127,7 +120,7 @@ onBeforeUnmount(() => {
         UP {{ formatUptime(store.status?.uptime_seconds) }}
       </div>
       <div class="header-status" aria-label="Systemstatus">
-        <LiveMenu />
+        <span class="badge tone-neutral">{{ store.status?.state === 'live' ? 'En direct' : store.status?.state === 'idle' ? 'À l’arrêt' : 'État : ' + (store.status?.state ?? 'connexion…') }}</span>
         <span
           v-if="store.status?.disconnect_protection?.active"
           class="badge tone-warning desktop-only-inline"
@@ -161,19 +154,6 @@ onBeforeUnmount(() => {
         <TikTokAccountSwitcher ref="accountSwitcherRef" />
       </div>
 
-      <!-- Compact hardware Discovery input (#92) -->
-      <form class="header-discovery" role="search" @submit.prevent="submitDiscoverySearch">
-        <label class="sr-only" for="header-discovery-search">Discovery-Suche</label>
-        <input
-          id="header-discovery-search"
-          v-model="discoveryQuery"
-          type="search"
-          placeholder="Discovery…"
-          autocomplete="off"
-          spellcheck="false"
-          aria-keyshortcuts="D"
-        />
-      </form>
 
       <!-- Desktop-only Header Actions -->
       <div class="desktop-actions">

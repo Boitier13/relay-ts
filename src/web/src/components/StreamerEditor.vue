@@ -324,10 +324,6 @@ function submit(): void {
         </div>
       </div>
 
-      <div class="alert alert-info">
-        Overlays gelten global für alle Streamer:
-        <RouterLink to="/overlays">Overlay-Studio</RouterLink>
-      </div>
     </form>
 
     <template #footer>

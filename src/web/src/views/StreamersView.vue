@@ -3,15 +3,13 @@ import { computed, onMounted, ref } from 'vue';
 import { api, errorMessage } from '@/src/api/client';
 import type { Streamer, StreamerInput } from '@/src/api/types';
 import ModalDialog from '@/src/components/ModalDialog.vue';
-import PlaybackTransport from '@/src/components/cockpit/PlaybackTransport.vue';
 import StreamerEditor from '@/src/components/StreamerEditor.vue';
 import { useStore } from '@/src/composables/useStore';
 import { useToast } from '@/src/composables/useToast';
 import { useTikTokAccounts } from '@/src/composables/useTikTokAccounts';
 import { sortStreamersByLive } from '@/src/utils/sort-streamers';
 
-const { store, applyQueue, refreshPlayback, refreshStreamers, refreshPlaylists, refreshStatus } =
-  useStore();
+const { store, refreshStreamers, refreshStatus } = useStore();
 const { pushToast } = useToast();
 const { accounts, refreshAccounts } = useTikTokAccounts();
 
@@ -25,7 +23,6 @@ const rowBusy = ref<string | null>(null);
 const deleteTarget = ref<Streamer | null>(null);
 const deleting = ref(false);
 const bulkInput = ref('');
-const bulkPlaylist = ref('');
 const bulkGroup = ref('');
 const bulkAccount = ref('');
 const bulkBusy = ref(false);
@@ -131,41 +128,15 @@ async function handleSave(payload: { id: string; body: StreamerInput }): Promise
   }
 }
 
-async function rowAction(
-  streamer: Streamer,
-  action: 'now' | 'next' | 'end' | 'stop',
-): Promise<void> {
-  const key = `${action}:${streamer.id}`;
-  rowBusy.value = key;
+async function rowAction(streamer: Streamer, action: 'now' | 'stop'): Promise<void> {
+  rowBusy.value = `${action}:${streamer.id}`;
   try {
-    if (action === 'stop') {
-      await api.playback.stop();
-      await Promise.allSettled([refreshStreamers(), refreshStatus(), refreshPlayback()]);
-      pushToast(`${streamer.name} wird gestoppt.`, 'success');
-      return;
-    }
-    const result = await api.playback.enqueue(streamer.id, action);
-    if (result.queue) applyQueue(result.queue);
-    await Promise.allSettled([refreshStreamers(), refreshStatus(), refreshPlayback()]);
-    const state = result.state?.paused ? 'paused' : undefined;
-    if (action === 'now' && state === 'paused') {
-      pushToast(
-        `${streamer.name} ist offline – Pausenscreen läuft, Start erfolgt automatisch sobald live.`,
-        'info',
-      );
-      return;
-    }
-    const messages = {
-      now: `${streamer.name} wird über die Queue gestartet.`,
-      next: `${streamer.name} kommt als Nächstes in der Queue.`,
-      end: `${streamer.name} steht am Ende der Queue.`,
-    } as const;
-    pushToast(messages[action], 'success');
-  } catch (error) {
-    pushToast(errorMessage(error), 'error');
-  } finally {
-    rowBusy.value = null;
-  }
+    if (action === 'stop') await api.playback.stop();
+    else await api.streamers.start(streamer.id);
+    await Promise.allSettled([refreshStreamers(), refreshStatus()]);
+    pushToast(action === 'stop' ? 'Arrêt demandé.' : 'Démarrage demandé.', 'success');
+  } catch (error) { pushToast(errorMessage(error), 'error'); }
+  finally { rowBusy.value = null; }
 }
 
 async function confirmDelete(): Promise<void> {
@@ -197,11 +168,10 @@ async function submitBulk(): Promise<void> {
   try {
     const result = await api.streamers.bulkAdd({
       channels,
-      ...(bulkPlaylist.value ? { playlist_id: bulkPlaylist.value } : {}),
       ...(bulkGroup.value.trim() ? { group: bulkGroup.value.trim() } : {}),
       ...(bulkAccount.value ? { tiktok_account: bulkAccount.value } : {}),
     });
-    await Promise.allSettled([refreshStreamers(), refreshStatus(), refreshPlaylists()]);
+    await Promise.allSettled([refreshStreamers(), refreshStatus()]);
     bulkInput.value = '';
     const skipped = result.skipped.length ? `, ${result.skipped.length} bereits vorhanden` : '';
     pushToast(`${result.created.length} Streamer angelegt${skipped}.`, 'success');
@@ -214,7 +184,6 @@ async function submitBulk(): Promise<void> {
 
 onMounted(() => {
   refreshStreamers().catch((error) => pushToast(errorMessage(error), 'error'));
-  refreshPlaylists().catch(() => undefined);
   refreshAccounts().catch(() => undefined);
 });
 </script>
@@ -235,7 +204,6 @@ onMounted(() => {
       </div>
     </div>
 
-    <PlaybackTransport />
 
     <section class="card quick-add-card">
       <div class="card-head">
@@ -256,15 +224,6 @@ onMounted(() => {
             @keydown.ctrl.enter.prevent="submitBulk"
             @keydown.meta.enter.prevent="submitBulk"
           ></textarea>
-        </div>
-        <div class="field">
-          <label for="bulk-playlist">An Playlist anhängen</label>
-          <select id="bulk-playlist" v-model="bulkPlaylist">
-            <option value="">Nicht anhängen</option>
-            <option v-for="playlist in store.playlists" :key="playlist.id" :value="playlist.id" data-no-i18n>
-              {{ playlist.name }}
-            </option>
-          </select>
         </div>
         <div class="field">
           <label for="bulk-account">TikTok-Konto</label>
@@ -471,32 +430,12 @@ onMounted(() => {
                     v-else
                     type="button"
                     class="btn btn-primary btn-xs"
-                    :disabled="rowBusy !== null || !streamer.enabled"
-                    title="Sofort über die Regie-Queue starten"
+                    :disabled="rowBusy !== null || !streamer.enabled || !!store.status?.active_streamer_id"
+                    title="Démarrer la retransmission"
                     @click="rowAction(streamer, 'now')"
                   >
                     <span v-if="rowBusy === `now:${streamer.id}`" class="spinner" aria-hidden="true"></span>
                     ▶ Live
-                  </button>
-                  <button
-                    v-if="!streamer.status.active"
-                    type="button"
-                    class="btn btn-ghost btn-xs"
-                    :disabled="rowBusy !== null || !streamer.enabled"
-                    title="Als Nächstes in die Queue einreihen"
-                    @click="rowAction(streamer, 'next')"
-                  >
-                    + Nächstes
-                  </button>
-                  <button
-                    v-if="!streamer.status.active"
-                    type="button"
-                    class="btn btn-ghost btn-xs"
-                    :disabled="rowBusy !== null || !streamer.enabled"
-                    title="Ans Ende der Queue hängen"
-                    @click="rowAction(streamer, 'end')"
-                  >
-                    + Queue
                   </button>
                   <button
                     type="button"

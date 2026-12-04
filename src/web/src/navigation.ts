@@ -66,18 +66,17 @@ export const SECTIONS: NavSection[] = [
   {
     id: 'live',
     label: 'Direct',
-    description: 'Cockpit, commandes et découverte de lives',
+    description: 'État et commandes du direct',
     to: '/',
     segments: [{ d: 'M3 12h3.5l2.5-7 4 14 2.5-7H21' }],
     tabs: [
       { label: 'Cockpit', to: '/' },
-      { label: 'Découverte', to: '/discovery' },
     ],
   },
   {
     id: 'inhalte',
     label: 'Contenus',
-    description: 'Streameurs, playlists et médias',
+    description: 'Créateurs TikTok',
     to: '/streamers',
     segments: [
       { d: 'M12 3 3 8l9 5 9-5-9-5z' },
@@ -86,25 +85,19 @@ export const SECTIONS: NavSection[] = [
     ],
     tabs: [
       { label: 'Streameurs', to: '/streamers' },
-      { label: 'Playlists', to: '/playlists' },
-      { label: 'Médias', to: '/media' },
-      { label: 'Table de sons', to: '/soundboard' },
-      { label: 'Planification', to: '/schedules' },
-      { label: 'Automatisations', to: '/automations' },
     ],
   },
   {
     id: 'studio',
     label: 'Studio',
-    description: 'Incrustations et YouTube',
-    to: '/overlays',
+    description: 'YouTube et sortie',
+    to: '/youtube',
     segments: [
       { d: 'M3 5h18v11H3z' },
       { d: 'M8 20h8M12 16v4' },
       { d: 'm10.5 8.5 4.5 2.5-4.5 2.5z', fill: true },
     ],
     tabs: [
-      { label: 'Incrustations', to: '/overlays' },
       { label: 'YouTube', to: '/youtube' },
       { label: 'Sortie', to: '/output' },
     ],

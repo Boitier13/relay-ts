@@ -35,6 +35,16 @@ describe('navigation helper', () => {
     }
   });
 
+  it('keeps YouTube, output and troubleshooting without the removed menus', () => {
+    const routes = SECTIONS.flatMap((section) => [section.to, ...section.tabs.map((tab) => tab.to)]);
+    for (const route of ['/', '/streamers', '/youtube', '/output', '/settings', '/logs', '/diagnostics']) {
+      expect(routes).toContain(route);
+    }
+    for (const route of ['/discovery', '/playlists', '/media', '/soundboard', '/schedules', '/automations', '/overlays']) {
+      expect(routes).not.toContain(route);
+    }
+  });
+
   it('manages desktop nav side with toggle capability', () => {
     expect(desktopNavSide.value).toBe('left');
     setDesktopNavSide('right');

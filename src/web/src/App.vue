@@ -4,13 +4,11 @@ import { useRoute } from 'vue-router';
 import AppHeader from '@/src/components/AppHeader.vue';
 import AppBottomNav from '@/src/components/AppBottomNav.vue';
 import SectionTabs from '@/src/components/SectionTabs.vue';
-import WorkbenchBottomDock from '@/src/components/cockpit/WorkbenchBottomDock.vue';
 import ToastHost from '@/src/components/ToastHost.vue';
 import PwaPrompt from '@/src/components/PwaPrompt.vue';
 import ConfirmDialog from '@/src/components/ConfirmDialog.vue';
 import UnsavedChangesDialog from '@/src/components/UnsavedChangesDialog.vue';
 import CommandPalette from '@/src/components/CommandPalette.vue';
-import DiscoveryPanel from '@/src/components/discovery/DiscoveryPanel.vue';
 import { desktopNavSide } from '@/src/navigation';
 import { checkServerVersion } from '@/src/composables/usePwa';
 import { bootstrap, stopEvents, useStore } from '@/src/composables/useStore';
@@ -22,7 +20,6 @@ const mainContent = ref<HTMLElement | null>(null);
 
 const isAuthLayout = computed(() => route.meta.layout === 'auth');
 const isDeckLayout = computed(() => route.meta.layout === 'deck');
-const isCockpitWorkbench = computed(() => route.path === '/');
 
 function focusMain(event: MouseEvent): void {
   event.preventDefault();
@@ -65,22 +62,20 @@ onBeforeUnmount(() => {
 
   <div v-else class="app-shell">
     <a class="skip-link" href="#main-content" @click="focusMain">Zum Inhalt springen</a>
-    <div :class="['app-main', `nav-${desktopNavSide}`, { 'is-workbench': isCockpitWorkbench }]">
+    <div :class="['app-main', `nav-${desktopNavSide}`]">
       <AppHeader />
       <SectionTabs />
-      <main id="main-content" ref="mainContent" class="content" :class="{ 'content-flush': isCockpitWorkbench }" tabindex="-1">
+      <main id="main-content" ref="mainContent" class="content" tabindex="-1">
         <RouterView v-slot="{ Component, route: viewRoute }">
           <Transition name="view" mode="out-in">
             <component :is="Component" :key="viewRoute.path" />
           </Transition>
         </RouterView>
       </main>
-      <WorkbenchBottomDock />
     </div>
     <AppBottomNav />
   </div>
 
-  <DiscoveryPanel />
   <ToastHost />
   <PwaPrompt />
   <ConfirmDialog />

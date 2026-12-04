@@ -10,9 +10,9 @@ describe('OmniSearch Navigation & Settings coverage', () => {
     expect(sectionLabels).toContain('Contenus');
     expect(sectionLabels).toContain('Studio');
     expect(sectionLabels).toContain('Système');
-    // Discovery moved into the Live section as a sub-tab (#88).
+    // The lightweight interface has no discovery tab.
     const live = SECTIONS.find((section) => section.id === 'live');
-    expect(live?.tabs.map((tab) => tab.to)).toContain('/discovery');
+    expect(live?.tabs.map((tab) => tab.to)).not.toContain('/discovery');
   });
 
   it('covers all defined settings sections with labels and DOM IDs', () => {

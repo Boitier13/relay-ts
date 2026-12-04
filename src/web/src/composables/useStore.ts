@@ -220,7 +220,6 @@ function startPolling(): void {
   pollTimer = window.setInterval(() => {
     void refreshStatus().catch(() => undefined);
     void refreshStreamers().catch(() => undefined);
-    void refreshPlaylists().catch(() => undefined);
   }, 10_000);
 }
 
@@ -359,7 +358,7 @@ export async function bootstrap(): Promise<void> {
   if (initialized) return;
   initialized = true;
   connectEvents();
-  await Promise.allSettled([refreshPlaylists()]);
+  await Promise.allSettled([refreshStatus(), refreshStreamers()]);
 }
 
 export function resetSession(): void {

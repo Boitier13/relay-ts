@@ -501,8 +501,9 @@ async function main(): Promise<void> {
     apiKeys,
   });
 
-  scheduler.start();
-  await automations.start();
+  // The simplified edition does not run schedules or automation workflows.
+  // Existing files are retained so user data is not destroyed.
+  logger.info('Planification et automatisations désactivées dans l’interface simplifiée');
   telegramBot?.start();
 
   try {

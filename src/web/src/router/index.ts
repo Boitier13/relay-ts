@@ -28,52 +28,10 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Streameurs', section: 'inhalte' },
   },
   {
-    path: '/discovery',
-    name: 'discovery',
-    component: () => import('@/src/views/DiscoveryView.vue'),
-    meta: { title: 'Découverte', section: 'live' },
-  },
-  {
-    path: '/playlists',
-    name: 'playlists',
-    component: () => import('@/src/views/PlaylistsView.vue'),
-    meta: { title: 'Playlists', section: 'inhalte' },
-  },
-  {
-    path: '/media',
-    name: 'media',
-    component: () => import('@/src/views/MediaView.vue'),
-    meta: { title: 'Médias', section: 'inhalte' },
-  },
-  {
-    path: '/soundboard',
-    name: 'soundboard',
-    component: () => import('@/src/views/SoundboardView.vue'),
-    meta: { title: 'Table de sons', section: 'inhalte' },
-  },
-  {
-    path: '/schedules',
-    name: 'schedules',
-    component: () => import('@/src/views/SchedulesView.vue'),
-    meta: { title: 'Planification', section: 'inhalte' },
-  },
-  {
-    path: '/automations',
-    name: 'automations',
-    component: () => import('@/src/views/AutomationsView.vue'),
-    meta: { title: 'Automatisations', section: 'inhalte' },
-  },
-  {
     path: '/youtube',
     name: 'youtube',
     component: () => import('@/src/views/YouTubeView.vue'),
     meta: { title: 'YouTube', section: 'studio' },
-  },
-  {
-    path: '/overlays',
-    name: 'overlays',
-    component: () => import('@/src/views/OverlaysView.vue'),
-    meta: { title: 'Incrustations', section: 'studio' },
   },
   {
     path: '/output',
