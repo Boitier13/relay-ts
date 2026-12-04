@@ -1,5 +1,5 @@
 /**
- * Experimental, isolated local recording core. Not wired to BLR or an HTTP API.
+ * Experimental, isolated local recording core. Not wired to BLR or TikTok.
  * The caller is responsible for resolving an explicitly authorised media source.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
@@ -158,8 +158,16 @@ export class LocalSession {
   start(): Promise<LocalSnapshot> {
     return this.lock.run(async () => {
       if (this.runNumber !== 0) throw new Error('Session déjà démarrée.');
-      await this.openPart();
-      return this.snapshot();
+      try {
+        await this.openPart();
+        return this.snapshot();
+      } catch (error) {
+        // Fail closed even when setup or persistence fails before FFmpeg starts.
+        this.state = 'error';
+        this.error ??= 'Démarrage impossible.';
+        await this.persist().catch(() => undefined);
+        throw error;
+      }
     });
   }
 

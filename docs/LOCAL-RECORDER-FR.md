@@ -1,15 +1,16 @@
 # Enregistreur local — prototype technique, non prêt à l'emploi
 
 Ce prototype est isolé de BLR. Il ne modifie ni la diffusion YouTube, ni ses
-fichiers de configuration, ni son répertoire de données. Aucun programme
-utilisateur, MSI, écran ni service API n'est encore fourni. Ne pas l'utiliser
+fichiers de configuration, ni son répertoire de données. Un service API
+expérimental indépendant existe pour les développeurs ; aucun programme
+utilisateur, MSI ni écran n'est encore fourni. Ne pas l'utiliser
 pour une capture importante : la récupération après incident reste
 expérimentale et peut échouer ou perdre une partie du live.
 
 ## Première étape : laboratoire local
 
-`src/local-recorder/experimental.ts` constitue un début de moteur, instancié
-uniquement par les tests. L'entrée est fournie par un résolveur injectable ;
+`src/local-recorder/experimental.ts` constitue un début de moteur, utilisé
+par les tests et par le service de laboratoire. L'entrée est fournie par un résolveur injectable ;
 il n'existe à ce stade **aucun résolveur TikTok branché**. Les essais utilisent
 uniquement des fichiers synthétiques créés localement, pas de live ni de réseau.
 Les éventuels futurs accès TikTok restent soumis aux autorisations du créateur
@@ -72,5 +73,13 @@ FFMPEG_TEST_BIN=/chemin/ffmpeg FFPROBE_TEST_BIN=/chemin/ffprobe \
 
 Ils fabriquent des vidéos et sons synthétiques, vérifient pause/reprise, une
 sortie unique, l'absence de son, les formats incompatibles et cinq sessions en
-parallèle, la segmentation et une interruption forcée simulée. Le workflow Windows correspondant effectue les mêmes essais dans
+parallèle, la segmentation, une interruption forcée simulée et l'API. Le workflow Windows correspondant effectue les mêmes essais dans
 une machine temporaire. Ces essais ne sont pas une validation d'un live réel.
+
+
+## API locale expérimentale (développeurs)
+
+Le contrat est décrit dans [`LOCAL-RECORDER-API-FR.md`](LOCAL-RECORDER-API-FR.md).
+Le service de laboratoire ne lit qu'un fichier de test local explicitement
+configuré par le développeur : il ne peut pas enregistrer TikTok. Il ne doit
+pas être exposé sur le réseau ni utilisé pour une capture importante.

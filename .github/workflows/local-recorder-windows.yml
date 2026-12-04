@@ -32,5 +32,5 @@ jobs:
         run: |
           $env:FFMPEG_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe"
           $env:FFPROBE_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffprobe-installer/win32-x64/ffprobe.exe"
-          npx vitest run tests/local-recorder.test.ts tests/local-recorder-core.test.ts
+          npx vitest run tests/local-recorder.test.ts tests/local-recorder-core.test.ts tests/local-recorder-api.test.ts
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
