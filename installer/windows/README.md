@@ -20,3 +20,4 @@ publie un artefact GitHub Actions. Pour construire localement avec WiX 4 :
 ```
 wix build installer/windows/relay.wxs -arch x64 -o RELAY-Windows.msi
 ```
+Test de compilation Windows.
