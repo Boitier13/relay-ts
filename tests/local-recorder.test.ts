@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { mkdtemp, mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { LocalRecorder, readSessionManifest } from '../src/local-recorder/experimental.js';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { LocalRecorder, readSessionManifest, recoverInterruptedSession } from '../src/local-recorder/experimental.js';
 import { runCommand } from '../src/utils/process.js';
 
 const ffmpeg = process.env.FFMPEG_TEST_BIN ?? '';
@@ -17,7 +19,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function generate(path: string, videoSize: string, audio: boolean): Promise<void> {
   const args = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `testsrc=size=${videoSize}:rate=10`,
     ...(audio ? ['-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100'] : []),
-    '-t', '12', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+    '-t', '12', '-c:v', 'libx264', '-g', '10', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
     ...(audio ? ['-c:a', 'aac'] : []), path];
   const result = await runCommand(ffmpeg, args, { timeoutMs: 30_000 });
   if (result.code !== 0) throw new Error(result.stderr);
@@ -25,7 +27,7 @@ async function generate(path: string, videoSize: string, audio: boolean): Promis
 
 beforeAll(async () => {
   if (!enabled) return;
-  root = await mkdtemp(join(tmpdir(), 'local-recorder-'));
+  root = await mkdtemp(join(tmpdir(), 'local-recorder espace é-'));
   fixture = join(root, 'fixture.mkv'); other = join(root, 'other.mkv'); silent = join(root, 'silent.mkv');
   await generate(fixture, '160x120', true);
   await generate(other, '320x240', true);
@@ -74,7 +76,7 @@ describe.skipIf(!enabled)('enregistreur local expérimental avec FFmpeg réel', 
     await wait(1600); const session = recorder.get(started.id);
     await session.pause(); await session.resume(); await wait(1600);
     await expect(session.stop()).rejects.toThrow('compatibles');
-    expect((await readdir(join(destination, '.parts', started.id))).filter((name) => /^part-.*\.mkv$/.test(name))).toHaveLength(2);
+    expect((await readdir(join(destination, '.parts', started.id))).filter((name) => /^run-/.test(name))).toHaveLength(2);
     expect(session.snapshot().output).toBeNull();
   }, 30000);
 
@@ -92,4 +94,64 @@ describe.skipIf(!enabled)('enregistreur local expérimental avec FFmpeg réel', 
     const rest = await Promise.all(started.slice(1).map((item) => recorder.get(item.id).stop()));
     expect(rest.every((item) => item.state === 'finished')).toBe(true);
   }, 30000);
+  it('écrit plusieurs segments pendant une capture puis une seule vidéo finale', async () => {
+    const destination = join(root, 'segments');
+    const recorder = new LocalRecorder({ root: destination, ffmpeg, ffprobe, segmentSeconds: 2, resolve: async () => ({ input: fixture, realTime: true }) });
+    const started = await recorder.create('example', '360p');
+    await wait(5500);
+    const chunks = (await readdir(join(destination, '.parts', started.id, 'run-000001'))).filter((name) => name.endsWith('.mkv'));
+    expect(chunks.length).toBeGreaterThanOrEqual(2);
+    const finished = await recorder.get(started.id).stop();
+    expect(finished.state).toBe('finished');
+    expect(finished.parts).toBeGreaterThanOrEqual(2);
+    const files = await readdir(join(destination, 'videos', 'createur-example-videos'));
+    expect(files.filter((name) => name.endsWith('.mkv'))).toHaveLength(1);
+  }, 30000);
+
+  it('récupère des parties après une interruption forcée sans effacer les originaux', async () => {
+    const destination = join(root, 'recovery');
+    const helper = fileURLToPath(new URL('./fixtures/local-recorder-crash-worker.ts', import.meta.url));
+    const child = spawn(process.execPath, ['--import', 'tsx', helper, destination, ffmpeg, ffprobe, fixture], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+    let output = '';
+    child.stdout!.on('data', (chunk: Buffer) => { output += chunk.toString(); });
+    child.stderr!.resume();
+    try {
+      for (let attempt = 0; attempt < 60 && !output.includes('\n'); attempt++) await wait(100);
+      const id = output.trim();
+      expect(id).toMatch(/^[0-9a-f-]{36}$/);
+      const options = { root: destination, ffmpeg, ffprobe, resolve: async () => ({ input: fixture, realTime: true }) };
+      await expect(recoverInterruptedSession(options, id, { acceptIncomplete: true })).rejects.toThrow('active');
+      expect(await readdir(join(destination, '.parts', id))).not.toContain('recovery.lock');
+      await wait(5600);
+      const exit = new Promise<number | null>((resolve) => child.once('exit', resolve));
+      child.send('simulate-crash');
+      expect(await exit).toBe(77);
+      const folder = join(destination, '.parts', id, 'run-000001');
+      const original = (await readdir(folder)).filter((name) => name.endsWith('.mkv'));
+      expect(original.length).toBeGreaterThanOrEqual(2);
+      await expect(recoverInterruptedSession(options, id, { acceptIncomplete: false })).rejects.toThrow('confirmation');
+      const manifestPath = join(destination, '.parts', id, 'session.json');
+      const manifest = await readFile(manifestPath, 'utf8');
+      await writeFile(manifestPath, JSON.stringify({ ...JSON.parse(manifest), writerPid: process.pid }));
+      await expect(recoverInterruptedSession(options, id, { acceptIncomplete: true })).rejects.toThrow('capture');
+      await writeFile(manifestPath, JSON.stringify({ ...JSON.parse(manifest), writerPid: null, state: 'starting' }));
+      await expect(recoverInterruptedSession(options, id, { acceptIncomplete: true })).rejects.toThrow('inconnu');
+      await writeFile(manifestPath, manifest);
+      const result = await recoverInterruptedSession(options, id, { acceptIncomplete: true });
+      expect(result.incomplete).toBe(true);
+      expect(result.includedParts.length).toBeGreaterThanOrEqual(1);
+      expect(result.excludedParts.length).toBeGreaterThanOrEqual(1);
+      expect(result.output).toContain('recupere-incomplet.mkv');
+      expect((await stat(result.output)).size).toBeGreaterThan(0);
+      expect((await readdir(folder)).filter((name) => name.endsWith('.mkv'))).toEqual(original);
+      await expect(recoverInterruptedSession(options, id, { acceptIncomplete: true })).rejects.toThrow();
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) {
+        if (child.connected) child.send('simulate-crash');
+        await Promise.race([new Promise<void>((resolve) => child.once('exit', () => resolve())), wait(3000)]);
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      }
+    }
+  }, 45000);
+
 });

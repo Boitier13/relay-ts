@@ -3,8 +3,8 @@
 Ce prototype est isolé de BLR. Il ne modifie ni la diffusion YouTube, ni ses
 fichiers de configuration, ni son répertoire de données. Aucun programme
 utilisateur, MSI, écran ni service API n'est encore fourni. Ne pas l'utiliser
-pour une capture importante : la récupération après incident n'est pas encore
-implémentée.
+pour une capture importante : la récupération après incident reste
+expérimentale et peut échouer ou perdre une partie du live.
 
 ## Première étape : laboratoire local
 
@@ -19,8 +19,8 @@ pas l'autorisation d'un accès automatisé.
 
 Le prototype limite le nombre de sessions non terminées à cinq et maintient
 un processus et un état propres à chacune. Au démarrage et à la reprise, il
-écrit une partie MKV séparée sous `.parts/<id>/`; pause demande à FFmpeg de
-finaliser la partie, arrêt vérifie les pistes et essaie d'assembler sans
+écrit des segments MKV sous `.parts/<id>/run-.../`; pause demande à FFmpeg de
+finaliser le segment en cours, arrêt vérifie les pistes et essaie d'assembler sans
 réencodage dans un seul fichier MKV. Chaque entrée doit contenir vidéo ET
 audio. Les premiers paquets audio et vidéo sont contrôlés ; cela ne prouve pas
 que tout le contenu est valide ou audible. Les métadonnées des codecs sont
@@ -38,14 +38,23 @@ l'état de la session.
 
 ## Limites importantes
 
-- Les captures ne sont pas encore segmentées périodiquement : une longue
-  partie courante peut être endommagée ou perdue en cas de panne.
-- Aucun redémarrage ni aucune récupération automatique ne sont implémentés ;
-  le manifeste permet seulement de garder une trace sur le disque.
+- La durée visée des segments est de cinq minutes par défaut ; la coupure
+  dépend des images clés du flux, donc peut être plus tardive. Le dernier
+  segment peut être endommagé ou perdu après un arrêt brutal.
+- Pas de récupération automatique ni de commande utilisateur. Une fonction
+  expérimentale, réservée aux développeurs et nécessitant une confirmation
+  explicite, essaie d'assembler des segments après interruption. Elle refuse
+  les processus éventuellement encore actifs ou un état incertain, exclut
+  par prudence le dernier segment sauf session en pause, conserve tous les
+  originaux et nomme le résultat « recupere-incomplet ». Les vérifications
+  ne garantissent ni la lecture complète ni la synchronisation ; un processus
+  réutilisant un ancien numéro peut bloquer la récupération par prudence.
+  Un verrou de récupération laissé après plantage exige une inspection
+  manuelle ; ne pas le supprimer si une opération peut être en cours.
 - Pas de reconnexion automatique, surveillance d'espace libre, notification,
   sélection réelle de qualité, bibliothèque utilisateur ou interface.
 - Le fonctionnement sur un live TikTok, la performance sur l'OptiPlex,
-  l'arrêt forcé et les changements de codecs restent à tester.
+  une panne réelle du PC et les changements de codecs restent à tester.
 - L'assemblage ne réencode pas. Des parties incompatibles ou invérifiables
   sont conservées et provoquent une erreur ; aucune vidéo finale n'est publiée.
 - Sur Windows, les prérequis du prototype incluent **ffmpeg et ffprobe** dans
@@ -63,5 +72,5 @@ FFMPEG_TEST_BIN=/chemin/ffmpeg FFPROBE_TEST_BIN=/chemin/ffprobe \
 
 Ils fabriquent des vidéos et sons synthétiques, vérifient pause/reprise, une
 sortie unique, l'absence de son, les formats incompatibles et cinq sessions en
-parallèle. Le workflow Windows correspondant effectue les mêmes essais dans
+parallèle, la segmentation et une interruption forcée simulée. Le workflow Windows correspondant effectue les mêmes essais dans
 une machine temporaire. Ces essais ne sont pas une validation d'un live réel.

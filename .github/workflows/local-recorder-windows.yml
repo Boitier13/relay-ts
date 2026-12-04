@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/local-recorder/**'
       - 'tests/local-recorder*.test.ts'
+      - 'tests/fixtures/local-recorder-crash-worker.ts'
       - '.github/workflows/local-recorder-windows.yml'
   workflow_dispatch:
 
