@@ -210,8 +210,11 @@ export class LocalSession {
         const list = join(this.folder, `concat-${randomUUID()}.txt`);
         await writeFile(list, this.parts.map((name) => `file '${name}'\n`).join(''), { flag: 'wx' });
         const merged = join(this.folder, `merge-${randomUUID()}.mkv`);
-        const result = await runCommand(this.options.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-n', '-f', 'concat', '-safe', '1', '-i', list, '-map', '0:v:0', '-map', '0:a:0', '-c', 'copy', '-f', 'matroska', merged], { timeoutMs: 300_000 });
-        if (result.code !== 0) throw new Error(`Assemblage impossible : fichiers temporaires conservés. ${result.stderr.slice(-1000)}`);
+        // FFmpeg's concat demuxer resolves relative names against forward-slash
+        // paths on Windows, including older builds shipped for Windows 10.
+        const concatInput = process.platform === 'win32' ? list.replace(/\\/g, '/') : list;
+        const result = await runCommand(this.options.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-n', '-f', 'concat', '-safe', '1', '-i', concatInput, '-map', '0:v:0', '-map', '0:a:0', '-c', 'copy', '-f', 'matroska', merged], { timeoutMs: 300_000 });
+        if (result.code !== 0) throw new Error('Assemblage impossible : fichiers temporaires conservés.');
         const final = await inspect(this.options.ffprobe, merged);
         const total = checked.reduce((sum, item) => sum + item.duration, 0);
         if (final.duration < total * 0.90 || (await stat(merged)).size === 0) throw new Error('La vidéo assemblée semble incomplète : fichiers temporaires conservés.');
