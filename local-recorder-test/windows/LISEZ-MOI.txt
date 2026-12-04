@@ -1,0 +1,32 @@
+ESSAI ENREGISTREUR LOCAL — PROTOTYPE WINDOWS
+
+Ce programme est distinct de BLR : il n'envoie rien vers YouTube et ne modifie
+pas les données BLR. Il ne s'installe pas. Il teste UN live pendant environ
+30 secondes ; ce n'est pas encore l'application définitive.
+
+1. Extrayez TOUT le contenu du ZIP dans un dossier avant de lancer le test.
+2. Double-cliquez sur « Essai-live.vbs ».
+3. Entrez un pseudo seulement, choisissez 360p ou 480p et confirmez
+   l'autorisation du créateur ainsi que le respect des conditions applicables
+   de TikTok. Le live doit déjà être public et en cours.
+4. Cliquez sur « Démarrer l'essai ». Attendez la fin ; le bouton « Arrêter »
+   demande un arrêt anticipé. La recherche et la finalisation peuvent prendre
+   plus longtemps que la capture elle-même.
+5. Si une vidéo est créée, ouvrez son dossier puis regardez-la et écoutez-la.
+   La détection automatique ne garantit pas que le son soit audible du début
+   à la fin, ni la bonne synchronisation. Un essai interrompu peut être partiel.
+
+Le test demande Node.js, FFmpeg, FFprobe et yt-dlp déjà accessibles dans le
+PATH, ainsi que 500 Mo d'espace libre minimum au départ. En cas d'outil
+manquant, le programme l'indique : ne réinstallez rien avant vérification.
+Le logiciel n'utilise pas vos cookies BLR et ne demande aucun mot de passe.
+
+Les résultats et fichiers temporaires sont enregistrés séparément dans :
+%LOCALAPPDATA%\Essai-Enregistreur\essais
+Ils ne sont pas effacés automatiquement. Si une panne laisse un verrou,
+ne le supprimez pas tant qu'un essai ou un processus FFmpeg peut fonctionner.
+Le prototype peut échouer même si un live est visible dans le navigateur.
+
+Il s'agit d'un outil de diagnostic non signé, testé automatiquement avec
+vidéos synthétiques et non testé sur un vrai live ni sur votre PC Windows 10.
+N'utilisez pas cet outil pour un enregistrement important.

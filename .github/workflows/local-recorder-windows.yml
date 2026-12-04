@@ -6,6 +6,8 @@ on:
       - 'src/local-recorder/**'
       - 'tests/local-recorder*.test.ts'
       - 'tests/fixtures/local-recorder-crash-worker.ts'
+      - 'tests/fixtures/local-recorder-package-smoke.mjs'
+      - 'local-recorder-test/windows/**'
       - '.github/workflows/local-recorder-windows.yml'
   workflow_dispatch:
 
@@ -32,5 +34,34 @@ jobs:
         run: |
           $env:FFMPEG_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe"
           $env:FFPROBE_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffprobe-installer/win32-x64/ffprobe.exe"
-          npx vitest run tests/local-recorder.test.ts tests/local-recorder-core.test.ts tests/local-recorder-api.test.ts tests/local-recorder-tiktok.test.ts
+          npx vitest run tests/local-recorder.test.ts tests/local-recorder-core.test.ts tests/local-recorder-api.test.ts tests/local-recorder-tiktok.test.ts tests/local-recorder-trial.test.ts
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Construire le dossier séparé pour un essai manuel
+        shell: pwsh
+        run: |
+          npm run build:server
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bundle = Join-Path $env:RUNNER_TEMP 'essai-enregistreur'
+          New-Item -ItemType Directory -Force "$bundle/dist/local-recorder", "$bundle/dist/core/source", "$bundle/dist/utils" | Out-Null
+          Copy-Item local-recorder-test/windows/* $bundle
+          Copy-Item LICENSE "$bundle/LICENSE.txt"
+          Set-Content -Encoding ascii "$bundle/package.json" '{"type":"module"}'
+          Copy-Item dist/local-recorder/short-trial.js, dist/local-recorder/short-trial-cli.js, dist/local-recorder/experimental.js, dist/local-recorder/tiktok-resolver.js "$bundle/dist/local-recorder"
+          Copy-Item dist/core/source/tiktok.js "$bundle/dist/core/source"
+          Copy-Item dist/utils/process.js, dist/utils/errors.js "$bundle/dist/utils"
+          $errorsFound = $null; $tokens = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$bundle/essai-live.ps1", [ref]$tokens, [ref]$errorsFound) | Out-Null
+          if ($errorsFound.Count -gt 0) { $errorsFound | ForEach-Object { Write-Error $_ }; exit 1 }
+          $env:FFMPEG_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe"
+          $env:FFPROBE_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffprobe-installer/win32-x64/ffprobe.exe"
+          node tests/fixtures/local-recorder-package-smoke.mjs "$bundle" "$env:FFMPEG_TEST_BIN" "$env:FFPROBE_TEST_BIN"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path local-recorder-output | Out-Null
+          Compress-Archive -Path "$bundle/*" -DestinationPath 'local-recorder-output/Essai-Enregistreur-Windows.zip'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Essai-Enregistreur-Windows
+          path: local-recorder-output/Essai-Enregistreur-Windows.zip
+          if-no-files-found: error
+          retention-days: 30
