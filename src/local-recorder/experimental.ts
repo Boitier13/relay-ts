@@ -211,7 +211,7 @@ export class LocalSession {
         await writeFile(list, this.parts.map((name) => `file '${name}'\n`).join(''), { flag: 'wx' });
         const merged = join(this.folder, `merge-${randomUUID()}.mkv`);
         const result = await runCommand(this.options.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-n', '-f', 'concat', '-safe', '1', '-i', list, '-map', '0:v:0', '-map', '0:a:0', '-c', 'copy', '-f', 'matroska', merged], { timeoutMs: 300_000 });
-        if (result.code !== 0) throw new Error('Assemblage impossible : fichiers temporaires conservés.');
+        if (result.code !== 0) throw new Error(`Assemblage impossible : fichiers temporaires conservés. ${result.stderr.slice(-1000)}`);
         const final = await inspect(this.options.ffprobe, merged);
         const total = checked.reduce((sum, item) => sum + item.duration, 0);
         if (final.duration < total * 0.90 || (await stat(merged)).size === 0) throw new Error('La vidéo assemblée semble incomplète : fichiers temporaires conservés.');
