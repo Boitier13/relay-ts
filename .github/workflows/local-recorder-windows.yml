@@ -42,7 +42,7 @@ jobs:
         run: |
           npm run build:server
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $bundle = Join-Path $env:RUNNER_TEMP 'essai-enregistreur'
+          $bundle = Join-Path $env:RUNNER_TEMP 'essai enregistreur é'
           New-Item -ItemType Directory -Force "$bundle/dist/local-recorder", "$bundle/dist/core/source", "$bundle/dist/utils" | Out-Null
           Copy-Item local-recorder-test/windows/* $bundle
           Copy-Item LICENSE "$bundle/LICENSE.txt"
@@ -54,8 +54,13 @@ jobs:
           [System.Management.Automation.Language.Parser]::ParseFile("$bundle/essai-live.ps1", [ref]$tokens, [ref]$errorsFound) | Out-Null
           if ($errorsFound.Count -gt 0) { $errorsFound | ForEach-Object { Write-Output ('::error::PowerShell : ' + $_.Message + ' line ' + $_.Extent.StartLineNumber) }; exit 1 }
           $env:ESSAI_ENREGISTREUR_GUI_SMOKE = '1'
-          $guiResult = & powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File "$bundle/essai-live.ps1" 2>&1
-          if ($LASTEXITCODE -ne 0) { Write-Output ("::error::Interface : " + (($guiResult | Out-String) -replace "[\r\n]+", " ")); exit 1 }
+          $guiResult = & cscript.exe //nologo "$bundle/Essai-live.vbs" 2>&1
+          if ($LASTEXITCODE -ne 0) { Write-Output ("::error::Lanceur et interface : " + (($guiResult | Out-String) -replace "[\r\n]+", " ")); exit 1 }
+          $missing = Join-Path $env:RUNNER_TEMP 'essai-incomplet'
+          New-Item -ItemType Directory -Force $missing | Out-Null
+          Copy-Item "$bundle/Essai-live.vbs" $missing
+          & cscript.exe //nologo "$missing/Essai-live.vbs"
+          if ($LASTEXITCODE -eq 0) { Write-Output '::error::Le lanceur doit refuser une extraction incomplete'; exit 1 }
           Remove-Item Env:ESSAI_ENREGISTREUR_GUI_SMOKE
           $env:FFMPEG_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe"
           $env:FFPROBE_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffprobe-installer/win32-x64/ffprobe.exe"

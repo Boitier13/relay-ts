@@ -5,7 +5,9 @@ pas les données BLR. Il ne s'installe pas. Il teste UN live pendant environ
 30 secondes ; ce n'est pas encore l'application définitive.
 
 1. Extrayez TOUT le contenu du ZIP dans un dossier avant de lancer le test.
-2. Double-cliquez sur « Essai-live.vbs ».
+2. Dans le dossier extrait, vérifiez que « essai-live.ps1 » et le dossier
+   « dist » sont à côté de « Essai-live.vbs », puis double-cliquez sur ce
+   dernier. Si une erreur s'affiche, ne partagez aucun mot de passe ou clé.
 3. Entrez un pseudo seulement, choisissez 360p ou 480p et confirmez
    l'autorisation du créateur ainsi que le respect des conditions applicables
    de TikTok. Le live doit déjà être public et en cours.
