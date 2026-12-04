@@ -1,0 +1,35 @@
+name: Build Windows MSI
+on:
+  push:
+    branches: [arena/ba6dcfb3-relay-ts]
+    paths:
+      - 'installer/windows/**'
+      - '.github/workflows/build-windows-msi.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  msi:
+    name: Build Windows MSI
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install WiX
+        run: dotnet tool install --global wix --version 4.0.6
+      - name: Build MSI
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path installer-output | Out-Null
+          & "$env:USERPROFILE\.dotnet\tools\wix.exe" build installer/windows/relay.wxs -arch x64 -o installer-output/RELAY-Windows.msi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RELAY-Windows-MSI
+          path: installer-output/RELAY-Windows.msi
+          if-no-files-found: error
+          retention-days: 90

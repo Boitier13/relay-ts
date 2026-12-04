@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="RELAY" Manufacturer="Boitier13" Version="0.1.0"
+           UpgradeCode="3BD44274-3ED6-40A2-A102-8F5CC1447A9C" Scope="perUser">
+    <SummaryInformation Description="Raccourci et lanceur RELAY pour Windows" />
+    <MajorUpgrade DowngradeErrorMessage="Une version plus recente de RELAY est deja installee." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="RELAYINSTALL" Name="RELAY Launcher">
+        <Component Id="LauncherFiles" Guid="EE7486FB-6F11-4BEF-B0F0-C061E1D9C8E3">
+          <File Id="LauncherFile" Source="installer/windows/start-relay.cmd" KeyPath="yes" />
+          <Shortcut Id="StartMenuShortcut" Directory="RelayMenu" Name="RELAY"
+                    Target="[SystemFolder]cmd.exe"
+                    Arguments="/c &quot;&quot;[RELAYINSTALL]start-relay.cmd&quot;&quot;"
+                    WorkingDirectory="RELAYINSTALL" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="RelayMenu" Name="RELAY">
+        <Component Id="MenuFolder" Guid="4A86FB18-5CC6-40A5-9F90-3FDB8095D275">
+          <RemoveFolder Id="RemoveRelayMenu" On="uninstall" />
+          <RegistryValue Root="HKCU" Key="Software\Boitier13\RELAYLauncher" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="MainFeature" Title="RELAY" Level="1">
+      <ComponentRef Id="LauncherFiles" />
+      <ComponentRef Id="MenuFolder" />
+    </Feature>
+  </Package>
+</Wix>
