@@ -1,0 +1,35 @@
+name: Prototype enregistreur Windows
+on:
+  push:
+    branches: [arena/ba6dcfb3-relay-ts]
+    paths:
+      - 'src/local-recorder/**'
+      - 'tests/local-recorder*.test.ts'
+      - '.github/workflows/local-recorder-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-recording:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Installer FFmpeg et FFprobe de test hors du dépôt
+        shell: pwsh
+        run: |
+          npm install --prefix "$env:RUNNER_TEMP/blr-media" --no-save --ignore-scripts @ffmpeg-installer/win32-x64@4.1.0 @ffprobe-installer/win32-x64@5.1.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Tester la capture locale avec image et son simulés
+        shell: pwsh
+        run: |
+          $env:FFMPEG_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe"
+          $env:FFPROBE_TEST_BIN = "$env:RUNNER_TEMP/blr-media/node_modules/@ffprobe-installer/win32-x64/ffprobe.exe"
+          npx vitest run tests/local-recorder.test.ts tests/local-recorder-core.test.ts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
