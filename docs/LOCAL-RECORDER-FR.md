@@ -31,8 +31,8 @@ Les parties et le manifeste local sont conservés même après un assemblage
 réussi : c'est prudent pour cette étape mais consomme de l'espace disque. En
 cas d'erreur, aucune partie n'est volontairement effacée. Le prototype ne
 nettoie pas automatiquement les fichiers ; le fichier final et le résultat
-intermédiaire assemblé utilisent un lien physique sur le même volume (testé
-sur Linux ; compatibilité Windows et systèmes de fichiers à vérifier).
+intermédiaire assemblé utilisent un lien physique sur le même volume (testé avec des fichiers synthétiques sous Linux et dans une machine Windows
+automatisée ; les autres systèmes de fichiers restent à vérifier).
 L'utilisateur ne doit pas effacer de fichiers manuellement sans comprendre
 l'état de la session.
 
